@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>HRL workshop: join</title>
+<style>
+:root{color-scheme:light;--theme:#10345f;--ink:#101a22;--line:#d9dcde;--good:#0a6b2d;--bad:#9d1c14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--theme);color:#fff;font:1.05rem/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:34rem;margin:0 auto;padding:.8rem .8rem 3rem}
+h1{font-size:1.35rem;margin:.3rem 0 .6rem;line-height:1.2}
+h2{font-size:1.05rem;margin:0 0 .5rem;line-height:1.3}
+p{margin:.4rem 0}
+button,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;min-height:48px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:.5rem .8rem;font-weight:600}
+button[aria-pressed="true"]{background:#ffe27a;border-color:#8a6d00}
+button.send{background:var(--theme);border-color:var(--theme);color:#fff}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.card{background:#fff;color:var(--ink);border-radius:14px;padding:.8rem;margin:.7rem 0}
+.options{display:grid;gap:.45rem}
+.options button{text-align:left}
+.reactions{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.reactions b{display:block;font-size:1.5rem}
+textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:.5rem;margin-bottom:.45rem;resize:vertical}
+.state{font-size:.9rem;font-weight:700;min-height:1.3em;margin:.35rem 0 0;color:var(--good)}
+.state.bad{color:var(--bad)}
+.small{font-size:.85rem;opacity:.9}
+#status{font-weight:700}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <p class="small" id="status" role="status"></p>
+  <section id="joinBox" class="hidden"><h1>Which team are you?</h1><div class="options" id="teams"></div></section>
+  <section id="room" class="hidden">
+    <div class="row"><h1 id="where"></h1><p class="small"><span id="team"></span> · <button id="change" style="min-height:44px">Change team</button></p></div>
+    <div id="exercise"></div>
+    <div class="card">
+      <h2>How is it going?</h2>
+      <div class="reactions" id="reactions"></div>
+      <div id="askBox" class="hidden"><p><label for="ask">Your question</label></p><textarea id="ask" rows="3" maxlength="300"></textarea><button class="send" id="askSend">Send question</button></div>
+      <p class="state" id="reactState" aria-live="polite"></p>
+    </div>
+  </section>
+  <p class="small">Do not type names. Your teacher sees your team number and what you send.</p>
+</main>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const store={get(k){try{return localStorage.getItem('hrlphone:'+k)}catch{return null}},set(k,v){try{localStorage.setItem('hrlphone:'+k,v)}catch{}}};
+const params=new URLSearchParams(location.hash.slice(1));
+function cleanDb(text){
+  let u;try{u=new URL(text)}catch{return ''}
+  const local=['localhost','127.0.0.1'].includes(u.hostname);
+  if(!local&&!(u.protocol==='https:'&&/\.(firebasedatabase\.app|firebaseio\.com)$/.test(u.hostname)))return '';
+  return u.origin;
+}
+const db=cleanDb(params.get('db')||''),code=(params.get('r')||'').toUpperCase();
+const status=t=>$('#status').textContent=t;
+addEventListener('hashchange',()=>location.reload());
+if(!db||!/^[A-Z0-9]{6}$/.test(code)){status('Scan the QR code on the classroom screen to join.');return}
+const url=path=>`${db}/rooms/${code}${path}.json`;
+let id=store.get('id');
+if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(n=>(n%36).toString(36)).join('');store.set('id',id)}
+let team=+store.get(code+':team')||0,state=null,shown='',screen=0;
+const mine=(()=>{try{return JSON.parse(store.get(code+':mine'))||{}}catch{return {}}})();
+const keep=()=>store.set(code+':mine',JSON.stringify(mine));
+
+/* send, and say honestly whether it arrived */
+async function send(method,path,value,note){
+  const say=(t,bad)=>{note.textContent=t;note.classList.toggle('bad',!!bad)};
+  say('Sending …');
+  try{const r=await fetch(url(path),{method,body:JSON.stringify(value),signal:AbortSignal.timeout?.(10000)});if(!r.ok)throw new Error(r.status);say('✓ Sent');return true}
+  catch{say('Not sent. Check your connection and try again.',true);return false}
+}
+function pickTeam(n){team=n;store.set(code+':team',n);send('PUT',`/people/${id}`,{team,at:Date.now()},$('#status')).then(()=>draw())}
+
+const REACTIONS=[['ok','👍','Got it'],['unsure','🤔','Not sure'],['hand','✋','Question']];
+REACTIONS.forEach(([key,icon,label])=>{
+  const b=el('button',{},el('b',{textContent:icon}),label);b.dataset.r=key;b.setAttribute('aria-pressed','false');
+  b.onclick=async()=>{
+    if(await send('PUT',`/react/${id}`,{team,r:key,n:screen,at:Date.now()},$('#reactState'))){
+      document.querySelectorAll('#reactions button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      $('#askBox').classList.toggle('hidden',key!=='hand');if(key==='hand')$('#ask').focus();
+    }
+  };
+  $('#reactions').append(b);
+});
+$('#askSend').onclick=async()=>{
+  const text=$('#ask').value.trim();if(!text)return;
+  const key=id.slice(0,8)+Date.now().toString(36);
+  if(await send('PUT',`/questions/${key}`,{team,text,n:screen,at:Date.now()},$('#reactState')))$('#ask').value='';
+};
+$('#change').onclick=()=>{team=0;draw()};
+
+function exercise(q){
+  const box=$('#exercise');box.replaceChildren();
+  if(!q){box.append(el('div',{className:'card'},el('p',{textContent:'No exercise on this screen. Watch the classroom screen.'})));return}
+  const given=mine[q.id]=mine[q.id]||{};
+  const put=(note,key,value)=>send('PATCH',`/answers/${q.id}/${id}`,{['a/'+key]:value,team,at:Date.now()},note).then(ok=>{if(ok){given[key]=value;keep()}return ok});
+  Object.values(q.items||{}).forEach((item,i)=>{
+    const key='i'+i,note=el('p',{className:'state'}),card=el('div',{className:'card'},el('h2',{textContent:item.p}));note.setAttribute('aria-live','polite');
+    if(given[key]!==undefined)note.textContent='✓ Sent';
+    if(item.o){
+      const options=el('div',{className:'options'});
+      Object.values(item.o).forEach(o=>{
+        const b=el('button',{textContent:o});b.setAttribute('aria-pressed',given[key]===o);
+        b.onclick=async()=>{if(await put(note,key,o))[...options.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+        options.append(b);
+      });
+      card.append(options);
+    }else{
+      const text=el('textarea',{rows:3,maxLength:300,value:given[key]||''});text.setAttribute('aria-label',item.p);
+      card.append(text,el('button',{textContent:'Send',className:'send',onclick(){const v=text.value.trim();if(v)put(note,key,v)}}));
+    }
+    card.append(note);box.append(card);
+  });
+}
+function draw(){
+  const open=state&&state.open;
+  status(!state?'Waiting for your teacher to start …':!open?'The live session has ended. Thank you!':'');
+  $('#joinBox').classList.toggle('hidden',!open||!!team&&team<=state.teams);
+  $('#room').classList.toggle('hidden',!open||!team||team>state.teams);
+  if(!open)return;
+  if($('#teams').children.length!==state.teams)$('#teams').replaceChildren(...[...Array(state.teams)].map((_,i)=>el('button',{textContent:'Team '+(i+1),onclick:()=>pickTeam(i+1)})));
+  $('#team').textContent='Team '+team;$('#where').textContent=state.title;
+  if(screen!==state.n){screen=state.n;document.querySelectorAll('#reactions button').forEach(b=>b.setAttribute('aria-pressed','false'));$('#askBox').classList.add('hidden');$('#reactState').textContent=''}
+  const next=state.q?state.q.id:'none';
+  if(next!==shown){shown=next;exercise(state.q);scrollTo(0,0)}
+}
+
+/* follow the teacher's screen */
+let source,retry;
+function applyChange(root,path,value,merge){
+  const keys=path.split('/').filter(Boolean);
+  if(merge){Object.entries(value||{}).forEach(([k,v])=>{root=applyChange(root,[...keys,...k.split('/')].join('/'),v,false)});return root}
+  if(!keys.length)return value;
+  root=root||{};let node=root;
+  keys.slice(0,-1).forEach(k=>{node=node[k]=node[k]||{}});
+  if(value===null)delete node[keys.at(-1)];else node[keys.at(-1)]=value;
+  return root;
+}
+function connect(){
+  clearTimeout(retry);source?.close();status('Connecting …');
+  source=new EventSource(url('/state'));
+  const change=merge=>e=>{const m=JSON.parse(e.data);state=applyChange(state,m.path,m.data,merge);draw()};
+  source.addEventListener('put',change(false));source.addEventListener('patch',change(true));
+  source.addEventListener('cancel',()=>status('The class database refused access. Tell your teacher.'));
+  source.onerror=()=>{status('Connection lost. Reconnecting …');if(source.readyState===2)retry=setTimeout(connect,8000)};
+  source.onopen=()=>{if(state)draw()};
+}
+connect();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()});
+if(team)send('PUT',`/people/${id}`,{team,at:Date.now()},el('p'));
+})();
+</script>
+</body>
+</html>

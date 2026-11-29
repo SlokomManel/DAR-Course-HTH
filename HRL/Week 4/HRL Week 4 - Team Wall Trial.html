@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRL Week 4 Team Wall (trial)</title>
+<style>
+:root{color-scheme:light;--ink:#101a22;--line:#d9dcde;--sun:#ffe27a;--good:#0a6b2d;--bad:#9d1c14}
+[data-obj="1"]{--theme:#00594a;--deep:#003a30}
+[data-obj="2"]{--theme:#1b4f8f;--deep:#10345f}
+[data-obj="3"]{--theme:#9b1c31;--deep:#6a1021}
+[data-obj="4"]{--theme:#5a2d82;--deep:#3c1c59}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--theme);color:#fff;font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:2px solid var(--theme);background:#fff;color:var(--theme);border-radius:999px;padding:.25em .85em;font-weight:600}
+button:hover{background:#e9ebed}
+button[aria-pressed="true"]{background:var(--deep);border-color:#fff;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e8a100;outline-offset:2px}
+input,textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:.4em .6em;background:#fff}
+.hidden{display:none!important}
+
+/* teacher screen */
+body.wall{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto auto 1fr;font-size:clamp(14px,1.15vw,24px)}
+.bar{background:var(--deep);display:flex;flex-wrap:wrap;gap:.4em 1.4em;align-items:center;padding:.4em .8em}
+.bar button{background:transparent;color:#fff;border-color:#ffffff88}
+.bar button:hover{background:#ffffff22}
+.bar button[aria-pressed="true"],.bar button.main{background:#fff;color:var(--deep);border-color:#fff}
+.bar label{display:flex;gap:.4em;align-items:center;font-weight:600}
+.bar input{width:4.5em;padding:.15em .4em}
+.group{display:flex;flex-wrap:wrap;gap:.35em;align-items:center}
+.badge{background:var(--sun);color:var(--ink);border-radius:8px;padding:.1em .5em;font-weight:800}
+#prompt{margin:0;padding:.35em .8em;font-size:1.25em;font-weight:700}
+#panels{display:grid;gap:.5em;padding:0 .5em .5em;min-height:0}
+#panels[data-n="1"]{grid-template:1fr/1fr}
+#panels[data-n="2"]{grid-template:1fr/1fr 1fr}
+#panels[data-n="3"]{grid-template:1fr/1fr 1fr 1fr}
+#panels[data-n="4"]{grid-template:1fr 1fr/1fr 1fr}
+#panels.solo{grid-template:1fr/1fr}
+#panels.solo .panel:not(.big){display:none}
+.panel{background:#fff;color:var(--ink);border-radius:14px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panel header{display:flex;gap:.6em;align-items:center;padding:.3em .7em;border-bottom:2px solid var(--line)}
+.panel header b{font-size:1.15em;color:var(--theme);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:.85em;border-radius:99px;padding:.05em .6em;background:#eef0f1;white-space:nowrap}
+.status.done{background:#e1f1e5;color:var(--good);font-weight:700}
+.total{font-weight:800;white-space:nowrap}
+.content{flex:1;min-height:0;overflow:auto;padding:.3em .7em;display:flex;flex-direction:column}
+.content p{margin:.2em 0 .4em}
+.content ol{margin:0;padding-left:1.4em}
+.content .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3em}
+.content .tiles div{border:2px solid var(--line);border-radius:10px;text-align:center;padding:.1em .2em}
+.content .tiles span{display:block;font-size:.72em;line-height:1.2}
+.content .tiles b{font-size:1.35em}
+.content .right{color:var(--good);background:#e8f4ea}
+.content .wrong{color:var(--bad);background:#fdeceb}
+.content .big{font-size:1.5em;font-weight:800;color:var(--theme)}
+.content .wait{margin:auto;text-align:center;font-size:1.4em;color:#4c5963}
+.content .tags span{display:inline-block;border-radius:8px;padding:0 .5em;margin:.15em;background:#fdeceb;color:var(--bad)}
+.content .tags span.on{background:#e8f4ea;color:var(--good)}
+.content>*:not(svg){flex-shrink:0}
+.content svg.cf{flex:1;min-height:0;width:100%;height:100%}
+.panel footer{display:flex;gap:.3em;align-items:center;padding:.25em .6em;border-top:2px solid var(--line);font-size:.85em}
+.panel footer .spacer{margin-right:auto}
+.panel footer button{padding:.05em .65em}
+svg.cf .box{fill:#fff;stroke:var(--theme);stroke-width:2.5}
+svg.cf text{font-size:18px;fill:#101a22;font-weight:600}
+svg.cf text.tag{font-size:15px;fill:#4c5963;font-weight:400}
+svg.cf line,svg.cf path.ln{stroke:#34444f;stroke-width:2.5;fill:none}
+
+/* team screen */
+body.team{min-height:100vh;font-size:17px;padding-bottom:5em}
+.team main{max-width:34em;margin:0 auto;padding:.8em}
+.team h1{font-size:1.35em;margin:.2em 0}
+.card{background:#fff;color:var(--ink);border-radius:14px;padding:.7em .9em;margin:.6em 0}
+.card label{display:block;font-weight:600;margin-top:.5em}
+.part{display:flex;flex-wrap:wrap;gap:.3em;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:.4em 0}
+.part span{flex:1 1 14em}
+.opts{display:flex;gap:.3em}
+.opts button{min-width:2.8em;min-height:2.6em}
+.send{position:fixed;inset:auto 0 0 0;background:var(--deep);padding:.7em;display:flex;gap:.8em;justify-content:center;align-items:center}
+.send button{font-size:1.1em;padding:.4em 1.6em}
+</style>
+</head>
+<body data-obj="1">
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+
+function wrap(text,max=16){
+  const lines=[''];String(text).split(/\s+/).forEach(w=>{while(w.length>max){lines.push(w.slice(0,max-1)+'-');w=w.slice(max-1)}const l=lines.at(-1);if(!l)lines[lines.length-1]=w;else if((l+' '+w).length<=max)lines[lines.length-1]=l+' '+w;else lines.push(w)});
+  const kept=lines.filter(Boolean);if(kept.length>3){kept.length=3;kept[2]=kept[2].slice(0,max-1)+'…'}return kept;
+}
+let arrowId=0;
+function diagram({iv,dv,mod,med,ctl,sign='',dashed=''},label){
+  const id='arrow'+(++arrowId),end=`marker-end="url(#${id})"`;
+  const box=(x,y,tag,text)=>{const l=wrap(text),y0=y+58-(l.length-1)*10;
+    return `<rect class="box" x="${x}" y="${y}" width="180" height="90" rx="10"/><text class="tag" x="${x+90}" y="${y+19}" text-anchor="middle">${tag}</text>`+l.map((t,i)=>`<text x="${x+90}" y="${y0+i*20}" text-anchor="middle">${esc(t)}</text>`).join('')};
+  let s=`<svg class="cf" viewBox="0 0 660 370" role="img" aria-label="${esc(label)}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34444f"/></marker></defs>`;
+  s+=`<g class="role" data-role="main"><line x1="190" y1="184" x2="468" y2="184" ${end}/><text x="255" y="174" text-anchor="middle" style="font-size:20px">${esc(sign)}</text></g>`;
+  if(mod)s+=`<g class="role" data-role="MOD"><line x1="330" y1="100" x2="330" y2="180" ${end}/>${box(240,10,'Moderator',mod)}</g>`;
+  if(med)s+=`<g class="role" data-role="MED"><line x1="110" y1="229" x2="237" y2="305" ${end}/><line x1="422" y1="305" x2="505" y2="232" ${end}/>${box(240,276,'Mediator',med)}</g>`;
+  if(ctl)s+=`<g class="role" data-role="CTL"><line x1="570" y1="276" x2="570" y2="232" ${end}/>${box(470,276,'Control',ctl)}</g>`;
+  if(dashed)s+=`<g><path class="ln" d="M190 60 L476 137" stroke-dasharray="7 6" ${end}/>${box(10,22,'Tested, not significant',dashed)}</g>`;
+  s+=`<g class="role" data-role="IV">${box(10,139,'Independent',iv)}</g><g class="role" data-role="DV">${box(470,139,'Dependent',dv)}</g></svg>`;
+  return s;
+}
+
+/* ---------- the activities, shared by both screens ---------- */
+const PARTS=['Sampling','Research question: does the solution work?','Hypotheses or propositions on the arrows','How the variables are defined','Design of the test','Which solution you test, and why','Picture of the variables and their relations','How the variables are measured','What literature says about the cause and effect'];
+const KEY=['M','I','C','T','M','I','C','M','T'];
+const SHORT=['Sampling','Research question','Hypotheses','Definitions','Test design','Which solution','Framework picture','Measurement','Literature'];
+const SECTION={I:'Introduction',T:'Theory',C:'Conceptual framework',M:'Methodology'};
+const filled=(a,keys)=>keys.filter(k=>String(a[k]??'').trim()).length;
+const ACTIVITIES=[
+ {id:'sort',obj:1,name:'Sort it',slide:4,prompt:'Where does each part of the proposal belong?',keys:PARTS.map((_,i)=>'p'+i),
+  form:PARTS.map((t,i)=>({type:'pick',key:'p'+i,label:`${i+1}. ${t}`,options:Object.keys(SECTION)})),
+  show:(a,mark)=>'<div class="tiles">'+SHORT.map((t,i)=>{const v=a['p'+i],bad=mark&&v!==KEY[i];return `<div class="${mark?(bad?'wrong':'right'):''}"><span>${i+1}. ${esc(t)}</span><b>${esc(v||'–')}${bad?' → '+KEY[i]:''}</b></div>`}).join('')+'</div>',
+  mark:a=>`${KEY.filter((k,i)=>a['p'+i]===k).length} of 9 right`,note:'I introduction · T theory · C conceptual framework · M methodology'},
+ {id:'defend',obj:2,name:'Defend it',slide:15,prompt:'Which framework would you defend? Name three problems in the other.',keys:['choice','a','b','c'],
+  form:[{type:'pick',key:'choice',label:'We defend framework',options:['A','B']},{key:'a',label:'Problem 1'},{key:'b',label:'Problem 2'},{key:'c',label:'Problem 3'}],
+  show:(a,mark)=>`<p class="big">Defends: ${esc(a.choice||'–')}${mark&&a.choice?(a.choice==='B'?' ✓':' ✗'):''}</p><ol>${['a','b','c'].map(k=>`<li>${esc(a[k]||'–')}</li>`).join('')}</ol>`,
+  mark:a=>a.choice==='B'?'Right framework':'The defensible one is B'},
+ {id:'frame',obj:2,name:'Framework',slide:16,prompt:'Build the first framework for your project.',keys:['iv','dv','sign','mod','med','ctl'],
+  form:[{key:'iv',label:'Independent variable (your solution)'},{key:'dv',label:'Dependent variable (what should change)'},{type:'pick',key:'sign',label:'Direction',options:['+','−']},{key:'mod',label:'Moderator (if theory supports it)'},{key:'med',label:'Mediator (if theory supports it)'},{key:'ctl',label:'Control variables'}],
+  show:a=>diagram({iv:a.iv||'?',dv:a.dv||'?',mod:a.mod,med:a.med,ctl:a.ctl,sign:a.sign?a.sign+' H1':''},'Team framework')},
+ {id:'h1',obj:3,name:'Sharpest H1',slide:21,prompt:'Write your hypothesis.',keys:['change','dir','measure','compare','group'],
+  form:[{key:'change',label:'The change you make'},{type:'pick',key:'dir',label:'Expected effect',options:['increases','decreases']},{key:'measure',label:'What you measure'},{key:'compare',label:'Compared with'},{key:'group',label:'Among whom, or where'}],
+  show:(a,mark)=>{const v=(k,d)=>a[k]?esc(a[k]):d;
+   return `<p class="big">H1: ${v('change','[change]')} ${v('dir','[effect]')} ${v('measure','[measure]')}${a.compare?', compared with '+esc(a.compare):''}${a.group?', '+esc(a.group):''}.</p>`+(mark?'<p class="tags">'+[['change','change'],['dir','effect'],['measure','measure'],['compare','comparison'],['group','group']].map(([k,n])=>`<span class="${a[k]?'on':''}">${a[k]?'✓':'✗'} ${n}</span>`).join('')+'</p>':'')},
+  mark:a=>`${filled(a,['change','dir','measure','compare','group'])} of 5 elements filled in. Check their quality.`},
+ {id:'bias',obj:4,name:'Bias hunt',slide:24,prompt:'Three ways the menu-labelling researchers reduced bias.',keys:['a','b','c'],
+  form:[{key:'a',label:'Way 1'},{key:'b',label:'Way 2'},{key:'c',label:'Way 3'}],
+  show:a=>`<ol>${['a','b','c'].map(k=>`<li>${esc(a[k]||'–')}</li>`).join('')}</ol>`}
+];
+
+const team=+(location.hash.match(/team=([1-4])/)||[])[1];
+team?teamScreen(team):wallScreen();
+
+/* =================== team screen =================== */
+function teamScreen(n){
+  document.body.className='team';document.title=`Team ${n} | HRL Week 4`;
+  const host=window.opener||(window.parent!==window?window.parent:null);
+  const main=el('main');document.body.append(main);
+  if(!host){main.append(el('div',{className:'card',textContent:'In this trial, a team screen only works when it is opened from the teacher screen.'}));return}
+  let current=null,answers={},done={},name='',linked=false;
+  const state=el('span',{textContent:'Connecting…'}),button=el('button',{textContent:'Done'});
+  document.body.append(el('div',{className:'send'},button,state));
+  const send=type=>host.postMessage({app:'hrl4wall',type,team:n,name,activity:current,data:answers[current]||{},done:!!done[current]},'*');
+  function changed(){done[current]=false;paint();send('answer')}
+  function paint(){
+    button.textContent=done[current]?'Change our answer':'Done';button.setAttribute('aria-pressed',!!done[current]);
+    state.textContent=!linked?'Connecting…':done[current]?'Sent. Wait for the reveal.':'Saved as you type';
+  }
+  function build(){
+    const act=ACTIVITIES.find(a=>a.id===current),a=answers[current]=answers[current]||{};
+    document.body.dataset.obj=act.obj;main.replaceChildren(el('h1',{textContent:`Team ${n} · ${act.name}`}),el('p',{textContent:act.prompt+(act.id==='defend'?` Look at slide ${act.slide} on the screen.`:'')}));
+    const card=el('div',{className:'card'});
+    if(act.note)card.append(el('p',{textContent:act.note}));
+    act.form.forEach(f=>{
+      if(f.type==='pick'){
+        const opts=el('span',{className:'opts'});opts.setAttribute('role','group');opts.setAttribute('aria-label',f.label);
+        f.options.forEach(o=>{const b=el('button',{textContent:o,onclick(){a[f.key]=o;$$('button',opts).forEach(x=>x.setAttribute('aria-pressed',x===b));changed()}});b.setAttribute('aria-pressed',a[f.key]===o);opts.append(b)});
+        card.append(el('div',{className:'part'},el('span',{textContent:f.label}),opts));
+      }else{
+        const i=el('input',{id:'f_'+f.key,value:a[f.key]||'',maxLength:140});i.oninput=()=>{a[f.key]=i.value;changed()};
+        card.append(el('label',{textContent:f.label,htmlFor:i.id}),i);
+      }
+    });
+    const nameBox=el('input',{id:'teamName',value:name,maxLength:30,placeholder:'Team '+n});nameBox.oninput=()=>{name=nameBox.value;send('answer')};
+    main.append(card,el('div',{className:'card'},el('label',{textContent:'Team name (no student names)',htmlFor:'teamName'}),nameBox));
+    paint();
+  }
+  button.onclick=()=>{if(!current)return;done[current]=!done[current];paint();send('answer')};
+  addEventListener('message',e=>{
+    const d=e.data;if(e.source!==host||d?.app!=='hrl4wall'||d.type!=='config')return;
+    const first=!linked;linked=true;
+    if(first){name=d.name||name;for(const k in d.answers)answers[k]={...d.answers[k],...answers[k]};Object.assign(done,d.done)}
+    if(d.cleared){answers={};done={};current=null}
+    if(d.activity!==current){current=d.activity;build()}else paint();
+  });
+  const beat=()=>host.postMessage({app:'hrl4wall',type:linked?'ping':'hello',team:n},'*');
+  beat();setInterval(beat,1500);
+}
+
+/* =================== teacher screen =================== */
+function wallScreen(){
+  document.body.className='wall';
+  const KEEP='hrl4wall';
+  const read=()=>{try{return JSON.parse(localStorage.getItem(KEEP))||{}}catch{return{}}};
+  const S=Object.assign({students:24,teams:4,activity:'sort',teamsData:[1,2,3,4].map(()=>({name:'',answers:{},done:{},points:0}))},read());
+  const save=()=>{try{localStorage.setItem(KEEP,JSON.stringify(S))}catch{}};
+  const links={};   // team number -> {win, seen}
+  let reveal=false,mark=false,solo=0,armed=false;
+  const act=()=>ACTIVITIES.find(a=>a.id===S.activity);
+  const suggest=n=>n<=6?1:n<=12?2:n<=18?3:4;
+  const teamName=i=>(S.teamsData[i].name||'').trim()||'Team '+(i+1);
+  const online=i=>links[i+1]&&Date.now()-links[i+1].seen<5000;
+
+  const students=el('input',{type:'number',id:'students',min:1,max:60,value:S.students});
+  const teamBtns=el('span',{className:'group'});teamBtns.setAttribute('role','group');teamBtns.setAttribute('aria-label','Number of teams');
+  const hint=el('span');
+  const tabs=el('span',{className:'group'});tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Activity');
+  const revealBtn=el('button',{className:'main'}),markBtn=el('button',{textContent:'Check answers'});
+  const sampleBtn=el('button',{textContent:'Fill sample answers'}),clearBtn=el('button',{textContent:'Clear all'});
+  const prompt=el('h1',{id:'prompt'}),panels=el('div',{id:'panels'});
+  document.body.append(
+    el('div',{},el('div',{className:'bar'},el('span',{className:'badge',textContent:'TRIAL · this computer only'}),
+      el('label',{htmlFor:'students'},'Students',students),el('span',{className:'group'},el('b',{textContent:'Teams'}),teamBtns,hint),
+      el('span',{className:'group'},sampleBtn,clearBtn)),
+      el('div',{className:'bar'},tabs,el('span',{className:'group'},revealBtn,markBtn))),
+    prompt,panels);
+
+  [1,2,3,4].forEach(n=>teamBtns.append(el('button',{textContent:n,onclick(){S.teams=n;solo=0;save();render()}})));
+  ACTIVITIES.forEach(a=>tabs.append(el('button',{textContent:a.name,onclick(){S.activity=a.id;reveal=mark=false;save();render();broadcast()}})));
+  students.oninput=()=>{const n=+students.value;if(!n)return;S.students=n;S.teams=suggest(n);solo=0;save();render()};
+  revealBtn.onclick=()=>{reveal=!reveal;if(!reveal)mark=false;render()};
+  markBtn.onclick=()=>{mark=!mark;if(mark)reveal=true;render()};
+
+  function configure(i,extra){
+    const l=links[i+1],t=S.teamsData[i];
+    if(l&&!l.win.closed)l.win.postMessage({app:'hrl4wall',type:'config',activity:S.activity,name:t.name,answers:t.answers,done:t.done,...extra},'*');
+  }
+  const broadcast=extra=>[0,1,2,3].forEach(i=>configure(i,extra));
+
+  function status(i){
+    const t=S.teamsData[i],a=act(),data=t.answers[a.id]||{},n=filled(data,a.keys);
+    if(t.done[a.id])return['Done ✓','done'];
+    if(n)return[`${n} of ${a.keys.length} answered`,''];
+    return[online(i)?'Connected':'Waiting',''];
+  }
+  function fit(box){
+    const drawing=$('svg',box);
+    if(drawing){ // crop the drawing to what the team actually drew, so it shows as large as possible
+      const b=drawing.getBBox();if(b.width)drawing.setAttribute('viewBox',`${b.x-8} ${b.y-8} ${b.width+16} ${b.height+16}`);return;
+    }
+    let low=9,high=Math.min(44,Math.max(14,box.clientHeight/6));
+    for(let k=0;k<8;k++){const mid=(low+high)/2;box.style.fontSize=mid+'px';if(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1)high=mid;else low=mid}
+    box.style.fontSize=low+'px';
+  }
+  function paintPanel(i){
+    const p=panels.children[i];if(!p)return;
+    const t=S.teamsData[i],a=act(),data=t.answers[a.id]||{},[text,cls]=status(i),box=$('.content',p);
+    $('header b',p).textContent=teamName(i);const st=$('.status',p);st.textContent=text;st.className='status '+cls;
+    $('.total',p).textContent=t.points+(t.points===1?' point':' points');
+    box.style.fontSize='';
+    if(!reveal)box.innerHTML=`<div class="wait">${t.done[a.id]?'✓ Answer received<br>Hidden until you reveal':filled(data,a.keys)?'Writing …':'Waiting for answers'}</div>`;
+    else box.innerHTML=(mark&&a.mark?`<p><b>${esc(a.mark(data))}</b></p>`:'')+a.show(data,mark);
+    fit(box);
+  }
+  function render(){
+    const a=act();document.body.dataset.obj=a.obj;
+    $$('button',teamBtns).forEach((b,k)=>b.setAttribute('aria-pressed',k+1===S.teams));
+    $$('button',tabs).forEach((b,k)=>b.setAttribute('aria-pressed',ACTIVITIES[k].id===S.activity));
+    hint.textContent=`about ${Math.ceil(S.students/S.teams)} per team`+(S.teams!==suggest(S.students)?` (suggested: ${suggest(S.students)})`:'');
+    revealBtn.textContent=reveal?'Hide answers':'Reveal answers';markBtn.disabled=!a.mark;markBtn.setAttribute('aria-pressed',mark);
+    prompt.textContent=a.prompt;
+    panels.dataset.n=S.teams;panels.classList.toggle('solo',!!solo);
+    panels.replaceChildren(...S.teamsData.slice(0,S.teams).map((t,i)=>{
+      const points=[1,2,3,-1].map(d=>{const b=el('button',{textContent:d>0?'+'+d:'−1',onclick(){t.points=Math.max(0,t.points+d);save();paintPanel(i)}});b.setAttribute('aria-label',`${d>0?'Add '+d+' to':'Take 1 from'} team ${i+1}`);return b});
+      const open=el('button',{textContent:'Open team screen',onclick(){
+        const w=window.open(location.href.split('#')[0]+'#team='+(i+1),'hrl4team'+(i+1),'width=520,height=820');
+        if(w)links[i+1]={win:w,seen:0};else hint.textContent='The browser blocked the window. Allow pop-ups for this page.';
+      }});
+      const big=el('button',{textContent:solo===i+1?'Show all':'Enlarge',onclick(){solo=solo===i+1?0:i+1;render()}});
+      return el('section',{className:'panel'+(solo===i+1?' big':'')},
+        el('header',{},el('b'),el('span',{className:'status'}),el('span',{className:'total'})),
+        el('div',{className:'content'}),
+        el('footer',{},...points,el('span',{className:'spacer'}),open,big));
+    }));
+    S.teamsData.slice(0,S.teams).forEach((_,i)=>paintPanel(i));
+  }
+
+  addEventListener('message',e=>{
+    const d=e.data;if(d?.app!=='hrl4wall'||![1,2,3,4].includes(d.team)||!e.source)return;
+    const i=d.team-1,was=online(i);links[d.team]={win:e.source,seen:Date.now()};
+    if(d.type==='hello')configure(i);
+    if(d.type==='answer'&&ACTIVITIES.some(a=>a.id===d.activity)){
+      const t=S.teamsData[i],a=ACTIVITIES.find(a=>a.id===d.activity),clean={};
+      a.keys.forEach(k=>{if(typeof d.data?.[k]==='string')clean[k]=d.data[k].slice(0,140)});
+      t.answers[a.id]=clean;t.done[a.id]=!!d.done;t.name=String(d.name||'').slice(0,30);save();paintPanel(i);
+    }else if(!was)paintPanel(i);
+  });
+
+  const SAMPLES={
+   sort:[KEY,['M','I','C','T','M','I','C','M','C'],['M','I','C','T','M','T','C','M','T'],['I','I','M','T','M','I','C','M','T']].map(r=>Object.fromEntries(r.map((v,i)=>['p'+i,v]))),
+   defend:[{choice:'B',a:'Atmosphere is too broad to measure',b:'Plate size is shown as a control',c:'No direction or H1 on the arrow'},{choice:'B',a:'Success is not defined',b:'No hypothesis',c:'Price has no theory behind it'},{choice:'A',a:'B has too few variables',b:'No moderator',c:'No mediator'},{choice:'B',a:'Too many unclear variables',b:'Staff cannot be measured like this',c:''}],
+   frame:[{iv:'Lighting at lunch',dv:'Number of lunch guests',sign:'+',ctl:'Menu and prices'},{iv:'Queue sign at reception',dv:'Perceived waiting time',sign:'−',mod:'First visit or returning'},{iv:'Warm greeting',dv:'Guest rating',sign:'+',med:'Feeling noticed',ctl:'Staff on shift'},{iv:'Plate size',dv:'Quality rating',sign:'+',ctl:'Recipe and lighting'}],
+   h1:[{change:'Brighter lighting at lunch',dir:'increases',measure:'the number of guests',compare:'the current dim light',group:'at the restaurant'},{change:'A queue sign',dir:'decreases',measure:'perceived waiting time',group:'among arriving guests'},{change:'A warm greeting',dir:'increases',measure:'satisfaction'},{change:'A larger plate',dir:'increases',measure:'the quality rating (1–5)',compare:'a small plate',group:'among dinner guests'}],
+   bias:[{a:'Random assignment to a menu',b:'The purpose was hidden',c:'Same plates and cups'},{a:'Dividers between people',b:'No eating after 2:30 PM',c:'Food weighed before and after'},{a:'Random groups',b:'They paid participants',c:'Altered item names'},{a:'Nothing to take home',b:'Randomisation by sex',c:''}]
+  };
+  sampleBtn.onclick=()=>{S.teamsData.forEach((t,i)=>{for(const id in SAMPLES){t.answers[id]={...SAMPLES[id][i]};t.done[id]=true}});save();render();broadcast({cleared:false})};
+  clearBtn.onclick=()=>{
+    if(!armed){armed=true;clearBtn.textContent='Select again to clear';setTimeout(()=>{armed=false;clearBtn.textContent='Clear all'},4000);return}
+    armed=false;clearBtn.textContent='Clear all';S.teamsData=[1,2,3,4].map(()=>({name:'',answers:{},done:{},points:0}));reveal=mark=false;save();render();broadcast({cleared:true});broadcast();
+  };
+
+  addEventListener('resize',()=>$$('.content',panels).forEach(fit));
+  setInterval(()=>S.teamsData.slice(0,S.teams).forEach((_,i)=>{const p=panels.children[i];if(!p)return;const[text,cls]=status(i),st=$('.status',p);st.textContent=text;st.className='status '+cls}),2000);
+  render();
+}
+})();
+</script>
+</body>
+</html>
