@@ -5,8 +5,6 @@ Interactive workshop for Year 1 Data Analytics and Research (DAR), Hotelschool T
 
 **[Open the workshop](https://slokommanel.github.io/DAR-Course-HTH/DAR/Week%204/graphs_lab_Week-4_v2.html)**
 
-<img src="qr_graph_lab.png" alt="QR code to open the workshop" width="220">
-
 ## Objectives
 
 After this workshop you can:
