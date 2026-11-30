@@ -17,6 +17,10 @@ button,textarea{font:inherit;color:var(--ink)}
 button{cursor:pointer;min-height:48px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:.5rem .8rem;font-weight:600}
 button[aria-pressed="true"]{background:#ffe27a;border-color:#8a6d00}
 button.send{background:var(--theme);border-color:var(--theme);color:#fff}
+button.placed{background:#ffe27a;border-color:#8a6d00}
+button:disabled{opacity:.45;cursor:default}
+.options:not(:empty){margin-bottom:.6rem}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
 button:focus-visible,textarea:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
 .card{background:#fff;color:var(--ink);border-radius:14px;padding:.8rem;margin:.7rem 0}
 .options{display:grid;gap:.45rem}
@@ -105,7 +109,20 @@ function exercise(q){
   Object.values(q.items||{}).forEach((item,i)=>{
     const key='i'+i,note=el('p',{className:'state'}),card=el('div',{className:'card'},el('h2',{textContent:item.p}));note.setAttribute('aria-live','polite');
     if(given[key]!==undefined)note.textContent='✓ Sent';
-    if(item.o){
+    if(item.order){
+      const steps=Object.values(item.order),chosen=el('div',{className:'options'}),rest=el('div',{className:'options'});
+      let picked=String(given[key]??'').split(',').filter(Boolean).map(Number).filter(n=>steps[n]!==undefined);
+      const changed=()=>{note.textContent=picked.join(',')===given[key]?'✓ Sent':'Not sent yet';note.classList.remove('bad')};
+      const submit=el('button',{textContent:'Send my order',className:'send',onclick(){put(note,key,picked.join(','))}});
+      const paint=()=>{
+        chosen.replaceChildren(...picked.map((n,at)=>el('button',{textContent:`${at+1}. ${steps[n]}`,className:'placed',onclick(){picked.splice(at,1);paint();changed()}})));
+        rest.replaceChildren(...steps.map((_,n)=>n).filter(n=>!picked.includes(n)).map(n=>el('button',{textContent:steps[n],onclick(){picked.push(n);paint();changed()}})));
+        submit.disabled=picked.length!==steps.length;
+      };
+      card.append(el('p',{textContent:'Tap the steps in order. Tap a numbered step to take it back.'}),chosen,rest,
+        el('div',{className:'actions'},submit,el('button',{textContent:'Start again',onclick(){picked=[];paint();changed()}})));
+      paint();
+    }else if(item.o){
       const options=el('div',{className:'options'});
       Object.values(item.o).forEach(o=>{
         const b=el('button',{textContent:o});b.setAttribute('aria-pressed',given[key]===o);
