@@ -195,7 +195,8 @@ ol.steps:empty{display:none}
 #dockQuestions:hover{background:#fff}
 dialog .row{margin:.5em 0}
 #live input,#live select{font-weight:400}
-#live select{width:5em}
+#live select{width:auto}
+#live input[type=number]{width:5em}
 #live label{margin-top:.5em}
 #live .error{color:var(--bad);font-weight:700;margin:.3em 0}
 #rulesText{font-size:.65em;max-height:30vh;overflow:auto;background:#f1f3f4;padding:.6em;border-radius:8px}
@@ -230,6 +231,8 @@ dialog .row{margin:.5em 0}
 .teamGrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.6em;align-items:start}
 .teamCol{border:2px solid var(--line);border-radius:12px;padding:.4em;min-height:4em}
 .teamCol h4{margin:0 0 .3em;color:var(--theme)}
+.votes td.who,.votes th.who{width:55%;text-align:left}
+.votes td.who{font-size:1.1em}
 .note{display:flex;gap:.5em;justify-content:space-between;align-items:flex-start;background:#f1f3f4;border-radius:10px;padding:.35em .6em;margin:.3em 0;overflow-wrap:anywhere}
 .note .remove{flex:none;font-size:.7em;padding:0 .5em}
 @media (max-width:760px){#dock{flex-wrap:wrap}.teamGrid{grid-template-columns:1fr}}
@@ -641,7 +644,7 @@ dialog .row{margin:.5em 0}
     <p>Students scan a code and react or answer on their phones. Answers are stored in your own online database. Ask students not to type names.</p>
     <label for="liveDb">Database address</label><input id="liveDb" inputmode="url" placeholder="https://your-project-default-rtdb.europe-west1.firebasedatabase.app" autocomplete="off">
     <label for="livePage">Student page address</label><input id="livePage" inputmode="url" placeholder="https://your-name.github.io/your-folder/live.html" autocomplete="off">
-    <div class="row"><label for="liveTeams">Teams</label><select id="liveTeams"><option>2</option><option>3</option><option>4</option></select><button class="solid" id="liveStart">Start live</button></div>
+    <div class="row"><label for="liveMode">Students join as</label><select id="liveMode"><option value="teams">Teams</option><option value="solo">Individual students</option></select><span class="row teamCount"><label for="liveTeams">Number of teams</label><input id="liveTeams" type="number" min="2" max="30"></span><button class="solid" id="liveStart">Start live</button></div>
     <p class="error" id="liveError" role="alert"></p>
     <details><summary>First time? Set it up once</summary><ol>
       <li>Go to console.firebase.google.com and create a project (free “Spark” plan). Analytics is not needed.</li>
@@ -705,7 +708,7 @@ dialog .row{margin:.5em 0}
   <div id="liveRun" class="hidden">
     <p><b id="liveStatus" role="status"></b><br>Class code <b id="liveCode"></b><br><span id="liveJoined"></span></p>
     <div class="row"><button class="solid" id="liveQR">Show join code</button><button id="liveAsks">Student questions</button><button id="liveDownload">Download answers</button></div>
-    <div class="row"><label for="liveTeams2">Teams</label><select id="liveTeams2"><option>2</option><option>3</option><option>4</option></select></div>
+    <div class="row"><label for="liveMode2">Students join as</label><select id="liveMode2"><option value="teams">Teams</option><option value="solo">Individual students</option></select><span class="row teamCount"><label for="liveTeams2">Number of teams</label><input id="liveTeams2" type="number" min="2" max="30"></span></div>
     <div class="row"><button id="liveClear">Clear all answers</button><button id="liveNew">New class code (erases this one)</button><button id="liveStop">Stop live</button></div>
     <p class="small">Download before you clear. “Stop live” keeps the answers in the database until you clear them.</p>
   </div>
@@ -1164,6 +1167,7 @@ const lvJSON=(k,d)=>{try{return JSON.parse(lv.get(k))||d}catch{return d}};
 const REACTIONS=[['ok','👍','Got it'],['unsure','🤔','Not sure'],['hand','✋','Question']];
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(n=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[n%31]).join('');
 const live={db:lv.get('db')||'',page:lv.get('page')||'',room:lv.get('room')||newCode(),teams:+lv.get('teams')||4,on:lv.get('on')==='1',
+  solo:lv.get('solo')==='1',seats:lvJSON('seats',{}),
   data:{},source:null,status:'',now:null,sent:'',asked:lvJSON('asked',{})};
 lv.set('room',live.room);
 
@@ -1238,8 +1242,9 @@ function clearExercise(q){
 function syncState(){
   if(!live.on)return;
   const q=question(),state={n:cur+1,title:screens[cur].dataset.title,teams:live.teams,open:true};
+  if(live.solo){state.solo=true;state.seats=live.seats}
   if(q)state.q=q;
-  const sig=JSON.stringify([state.n,state.teams,q?.id]);
+  const sig=JSON.stringify([state.n,state.teams,q?.id,live.solo,Object.keys(live.seats).length]);
   live.now=q;
   if(q&&!live.asked[q.id]){live.asked[q.id]={n:cur+1,title:state.title,items:q.items};lv.set('asked',JSON.stringify(live.asked))}
   if(sig===live.sent)return;
@@ -1252,7 +1257,19 @@ new MutationObserver(()=>{clearTimeout(syncTimer);syncTimer=setTimeout(syncState
 
 /* ----- reading the answers ----- */
 const entries=o=>Object.entries(o||{}).filter(([,v])=>v);
-const teamOf=v=>Math.max(1,Math.min(live.teams,+v?.team||1));
+/* a "group" is a team, or one student when everybody joins on their own */
+const teamOf=v=>live.solo?+v?.team||0:Math.max(1,Math.min(live.teams,+v?.team||1));
+const label=n=>live.solo?`Student ${n}`:teamName(n-1);
+const groups=()=>live.solo?Object.values(live.seats).sort((a,b)=>a-b):[...Array(live.teams)].map((_,i)=>i+1);
+/* the slides hand out the student numbers, in order of joining */
+function giveSeats(){
+  if(!live.solo||!live.on)return;
+  const fresh=entries(live.data.people).filter(([id])=>!live.seats[id]).sort((a,b)=>a[1].at-b[1].at);
+  if(!fresh.length)return;
+  let last=Math.max(0,...Object.values(live.seats));
+  fresh.forEach(([id])=>live.seats[id]=++last);
+  lv.set('seats',JSON.stringify(live.seats));syncState();
+}
 const answersFor=id=>entries(live.data.answers?.[id]).filter(([,v])=>Object.keys(v.a||{}).length);
 const reactions=()=>{const n=Object.fromEntries(REACTIONS.map(([k])=>[k,0]));entries(live.data.react).forEach(([,v])=>{if(v.n===cur+1&&v.r in n)n[v.r]++});return n};
 const questions=()=>entries(live.data.questions).sort((a,b)=>a[1].at-b[1].at);
@@ -1264,21 +1281,26 @@ function drawDock(){
   $('#dockReact').textContent=offline?'⚠ Offline':REACTIONS.map(([k,icon])=>`${icon} ${r[k]}`).join('  ');
   $('#dockReact').title=offline?live.status:'Got it, not sure, question (this screen)';
   const a=$('#dockAnswers');a.classList.toggle('hidden',!live.now);
-  if(live.now){const n=answersFor(live.now.id).length;a.textContent=`Team answers: ${n}`;a.classList.toggle('has',n>0)}
+  if(live.now){const n=answersFor(live.now.id).length;a.textContent=`${live.solo?'Answers':'Team answers'}: ${n}`;a.classList.toggle('has',n>0)}
   const q=questions().length,b=$('#dockQuestions');b.classList.toggle('hidden',!q);b.textContent=`Questions: ${q}`;
 }
 function drawJoined(){
   const people=entries(live.data.people);
-  $('#liveJoined').textContent=`${people.length} joined`+(people.length?': '+[...Array(live.teams)].map((_,i)=>`Team ${i+1}: ${people.filter(([,v])=>teamOf(v)===i+1).length}`).join(' · '):'');
+  $('#liveJoined').textContent=live.solo?`${people.length} students joined`:`${people.length} joined`+(people.length?': '+groups().map(t=>`Team ${t}: ${people.filter(([,v])=>teamOf(v)===t).length}`).join(' · '):'');
 }
 const removeButton=(label,path)=>{const b=el('button',{textContent:'✕',className:'remove',onclick(){send('DELETE',path)}});b.setAttribute('aria-label',label);return b};
-/* one row per option, one column per team */
+/* one row per option; a column per team, or a list of who chose it when there are many */
 function voteTable(item,key,given){
-  const teams=[...Array(live.teams)].map((_,t)=>t+1),head=el('tr',{},el('td'),...teams.map(t=>el('th',{textContent:teamName(t-1),scope:'col'})),el('th',{textContent:'All',scope:'col',className:'all'}));
+  const wide=!live.solo&&live.teams<=6,teams=wide?groups():[];
+  const head=el('tr',{},el('td'),...(wide?teams.map(t=>el('th',{textContent:label(t),scope:'col'})):[el('th',{textContent:live.solo?'Student numbers':'Teams',scope:'col',className:'who'})]),el('th',{textContent:'All',scope:'col',className:'all'}));
   const rows=item.o.map(o=>{
     const picked=given.filter(([,v])=>v.a[key]===o),share=given.length?100*picked.length/given.length:0;
     const name=el('th',{textContent:o,scope:'row'}),fill=el('div',{className:'fill'});fill.style.width=share+'%';name.append(el('div',{className:'track'},fill));
-    return el('tr',{},name,...teams.map(t=>{const n=picked.filter(([,v])=>teamOf(v)===t).length;return el('td',{textContent:n,className:n?'some':''})}),el('td',{textContent:picked.length,className:'all'}));
+    const count=t=>picked.filter(([,v])=>teamOf(v)===t).length;
+    const who=()=>{const list=[...new Set(picked.map(([,v])=>teamOf(v)))].sort((a,b)=>a-b);
+      return list.map(t=>live.solo?t:`${label(t)} (${count(t)})`).join(live.solo?', ':' · ')};
+    const cells=wide?teams.map(t=>el('td',{textContent:count(t),className:count(t)?'some':''})):[el('td',{textContent:who(),className:picked.length?'who some':'who'})];
+    return el('tr',{},name,...cells,el('td',{textContent:picked.length,className:'all'}));
   });
   return el('table',{className:'votes'},head,...rows);
 }
@@ -1292,42 +1314,55 @@ function drawTally(){
   const clear=el('button',{textContent:'Clear votes',disabled:!given.length,onclick:()=>clearExercise(q)});
   box.append(el('div',{className:'phoneVotes'},el('div',{className:'head'},el('p',{textContent:given.length?`Votes from phones: ${given.length}`:'Waiting for votes from phones …'}),clear),voteTable(q.items[0],'i0',given)));
 }
-/* one column per team: the order its phones sent, averaged when there are several */
+/* the order each team sent (or the whole class), averaged when there are several phones */
 const checked=new Set();
 function orderGrid(id,item,key,given){
   const right=$('.orderRoot',screens[cur]).orderSteps,steps=item.order,show=checked.has(id),grid=el('div',{className:'teamGrid'});
-  grid.style.setProperty('--n',live.teams);
-  for(let t=1;t<=live.teams;t++){
-    const sent=given.filter(([,v])=>teamOf(v)===t).map(([,v])=>String(v.a[key]).split(',').map(Number))
-      .filter(o=>o.length===steps.length&&new Set(o).size===o.length&&o.every(n=>steps[n]!==undefined));
-    const column=el('div',{className:'teamCol'},el('h4',{textContent:`${teamName(t-1)} (${sent.length})`}));
-    if(sent.length){
-      const ranked=steps.map((step,n)=>[step,sent.reduce((sum,o)=>sum+o.indexOf(n),0)/sent.length]).sort((a,b)=>a[1]-b[1]);
-      if(show)column.append(el('b',{className:'score',textContent:`${ranked.filter(([step],i)=>step===right[i]).length} of ${right.length} in the right place`}));
-      column.append(el('ol',{className:'ranked'},...ranked.map(([step],i)=>el('li',{textContent:step,className:show?(step===right[i]?'right':'wrong'):''}))));
-    }else column.append(el('p',{textContent:'No order yet.'}));
-    grid.append(column);
+  const read=v=>String(v.a[key]).split(',').map(Number);
+  const full=o=>o.length===steps.length&&new Set(o).size===o.length&&o.every(n=>steps[n]!==undefined);
+  const sentBy=list=>list.map(([,v])=>read(v)).filter(full);
+  const score=names=>names.filter((step,i)=>step===right[i]).length;
+  const column=(title,sent)=>{
+    const box=el('div',{className:'teamCol'},el('h4',{textContent:title}));
+    if(!sent.length){box.append(el('p',{textContent:'No order yet.'}));return box}
+    const ranked=steps.map((step,n)=>[step,sent.reduce((sum,o)=>sum+o.indexOf(n),0)/sent.length]).sort((a,b)=>a[1]-b[1]).map(([step])=>step);
+    if(show)box.append(el('b',{className:'score',textContent:`${score(ranked)} of ${right.length} in the right place`}));
+    box.append(el('ol',{className:'ranked'},...ranked.map((step,i)=>el('li',{textContent:step,className:show?(step===right[i]?'right':'wrong'):''}))));
+    return box;
+  };
+  if(live.solo){
+    const sent=sentBy(given),columns=[column(`Whole class (${sent.length})`,sent)];
+    if(show)columns.push(el('div',{className:'teamCol'},el('h4',{textContent:'Each student'}),
+      ...given.filter(([,v])=>full(read(v))).sort((a,b)=>teamOf(a[1])-teamOf(b[1]))
+        .map(([,v])=>el('div',{className:'note'},el('span',{textContent:`${label(teamOf(v))}: ${score(read(v).map(n=>steps[n]))} of ${right.length}`})))));
+    grid.style.setProperty('--n',columns.length);grid.append(...columns);
+  }else{
+    grid.style.setProperty('--n',Math.min(5,live.teams));
+    grid.append(...groups().map(t=>{const sent=sentBy(given.filter(([,v])=>teamOf(v)===t));return column(`${label(t)} (${sent.length})`,sent)}));
   }
   const check=el('button',{textContent:show?'Hide the check':'Check the order',className:'solid',onclick(){show?checked.delete(id):checked.add(id);drawWall()}});
-  return [el('div',{className:'row'},check,el('span',{className:'small',textContent:'With several phones in a team, you see their average order.'})),grid];
+  return [el('div',{className:'row'},check,el('span',{className:'small',textContent:live.solo?'The list is the average order of all students.':'With several phones in a team, you see their average order.'})),grid];
 }
 function drawWall(){
   if(!$('#wall').open)return;
   const box=$('#wallBody'),q=live.now;
   if(!q){box.replaceChildren(el('p',{textContent:'This screen has no exercise for the phones.'}));return}
-  const all=answersFor(q.id),teams=live.teams;
+  const all=answersFor(q.id);
   $('#wallTitle').textContent=`${screens[cur].dataset.title} · ${all.length} answered`;
   box.replaceChildren(...q.items.map((item,i)=>{
     const key='i'+i,given=all.filter(([,v])=>v.a[key]!==undefined),block=el('section',{className:'wallItem'},el('h3',{textContent:item.p}));
     if(item.order)block.append(...orderGrid(q.id,item,key,given));
     else if(item.o)block.append(voteTable(item,key,given));
     else{
-      const grid=el('div',{className:'teamGrid'});grid.style.setProperty('--n',teams);
-      for(let t=1;t<=teams;t++){
+      /* typed answers: every team, or only the students who answered */
+      const shown=live.solo?[...new Set(given.map(([,v])=>teamOf(v)))].sort((a,b)=>a-b):groups();
+      if(!shown.length){block.append(el('p',{textContent:'No answers yet.'}));return block}
+      const grid=el('div',{className:'teamGrid'});grid.style.setProperty('--n',Math.max(1,Math.min(5,shown.length)));
+      shown.forEach(t=>{
         const mine=given.filter(([,v])=>teamOf(v)===t);
-        grid.append(el('div',{className:'teamCol'},el('h4',{textContent:`${teamName(t-1)} (${mine.length})`}),
+        grid.append(el('div',{className:'teamCol'},el('h4',{textContent:live.solo?label(t):`${label(t)} (${mine.length})`}),
           ...mine.map(([id,v])=>el('div',{className:'note'},el('span',{textContent:v.a[key]}),removeButton('Remove this answer',`/answers/${q.id}/${id}/a/${key}`)))));
-      }
+      });
       block.append(grid);
     }
     return block;
@@ -1337,14 +1372,14 @@ function drawQuestions(){
   if(!$('#asks').open)return;
   const list=questions();
   $('#asksBody').replaceChildren(...(list.length?list.map(([id,v])=>el('div',{className:'note'},
-    el('span',{textContent:`${teamName(teamOf(v)-1)} · screen ${v.n}: ${v.text}`}),removeButton('Remove this question',`/questions/${id}`))):[el('p',{textContent:'No questions yet.'})]));
+    el('span',{textContent:`${label(teamOf(v))} · screen ${v.n}: ${v.text}`}),removeButton('Remove this question',`/questions/${id}`))):[el('p',{textContent:'No questions yet.'})]));
 }
-function drawLive(){drawDock();drawTally();drawJoined();drawWall();drawQuestions()}
+function drawLive(){giveSeats();drawDock();drawTally();drawJoined();drawWall();drawQuestions()}
 
 /* ----- download everything as a spreadsheet file ----- */
 function csv(){
   const cell=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
-  const rows=[['Type','Screen','Exercise','Question','Team','Answer','Time']],when=v=>v?new Date(v).toLocaleString():'';
+  const rows=[['Type','Screen','Exercise','Question',live.solo?'Student':'Team','Answer','Time']],when=v=>v?new Date(v).toLocaleString():'';
   entries(live.data.answers).forEach(([id,people])=>{const q=live.asked[id]||{items:[]};
     entries(people).forEach(([,v])=>entries(v.a).forEach(([k,answer])=>{const item=q.items[+k.slice(1)];
       rows.push(['Answer',q.n,q.title||id,item?.p,v.team,item?.order?String(answer).split(',').map(n=>item.order[n]).join(' > '):answer,when(v.at)])}))});
@@ -1364,16 +1399,25 @@ async function resetOnline(){
   const wasOn=live.on;live.on=false;disconnect();
   let erased=true;
   try{await queue;const r=await fetch(url,{method:'DELETE',signal:AbortSignal.timeout?.(8000)});if(!r.ok)throw new Error(r.status)}catch{erased=false}
-  lv.set('room',newCode());lv.del('asked');lv.del('rounds');lv.set('on',wasOn?'1':'0');
+  lv.set('room',newCode());lv.del('asked');lv.del('rounds');lv.del('seats');lv.set('on',wasOn?'1':'0');
   return erased;
 }
 
 /* ----- panel ----- */
+function drawGroups(){
+  $('#liveMode').value=$('#liveMode2').value=live.solo?'solo':'teams';$('#liveTeams').value=$('#liveTeams2').value=live.teams;
+  $$('.teamCount').forEach(n=>n.classList.toggle('hidden',live.solo));
+}
+function setGroups(mode,count){
+  live.solo=mode==='solo';live.teams=Math.max(2,Math.min(30,Math.round(+count)||4));
+  lv.set('solo',live.solo?'1':'0');lv.set('teams',live.teams);
+  drawGroups();live.sent='';syncState();drawLive();
+}
 function drawPanel(){
   $('#liveSetup').classList.toggle('hidden',live.on);$('#liveRun').classList.toggle('hidden',!live.on);
   $('#liveDb').value=live.db;
   $('#livePage').value=live.page||(location.protocol.startsWith('http')?new URL('live.html',location.href.split('#')[0]).href:'');
-  $('#liveTeams').value=$('#liveTeams2').value=live.teams;
+  drawGroups();
   $('#liveCode').textContent=live.room;$('#liveStatus').textContent=live.status;drawJoined();
 }
 function showJoin(){
@@ -1409,11 +1453,10 @@ const openWall=()=>{$('#wall').showModal();drawWall()},openAsks=()=>{$('#asks').
 $('#dockAnswers').onclick=openWall;$('#dockQuestions').onclick=openAsks;$('#dockReact').onclick=openLive;
 $('#liveAsks').onclick=()=>{$('#live').close();openAsks()};
 $('#liveDownload').onclick=download;
-$('#liveTeams2').onchange=e=>{live.teams=Math.max(2,Math.min(4,+e.target.value||4));lv.set('teams',live.teams);syncState();drawLive()};
-$('#liveTeams').onchange=e=>{live.teams=+e.target.value;lv.set('teams',live.teams)};
+['','2'].forEach(n=>$('#liveMode'+n).onchange=$('#liveTeams'+n).onchange=()=>setGroups($('#liveMode'+n).value,$('#liveTeams'+n).value));
 twice($('#liveClear'),'Select again to erase all answers',()=>['/answers','/react','/questions'].forEach(p=>send('DELETE',p)));
 twice($('#liveNew'),'Select again: phones must scan again',()=>{
-  send('DELETE','');live.room=newCode();lv.set('room',live.room);live.data={};live.asked={};lv.del('asked');live.sent='';connect();syncState();drawPanel();showJoin();$('#live').close()});
+  send('DELETE','');live.room=newCode();lv.set('room',live.room);live.data={};live.asked={};lv.del('asked');live.seats={};lv.del('seats');live.sent='';connect();syncState();drawPanel();showJoin();$('#live').close()});
 $('#liveRules').onclick=e=>{
   const rules=$('#rulesText').textContent,done=()=>e.target.textContent='Rules copied';
   navigator.clipboard?.writeText(rules).then(done,()=>$('#rulesBox').open=true);

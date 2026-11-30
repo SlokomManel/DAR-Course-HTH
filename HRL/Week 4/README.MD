@@ -68,11 +68,11 @@ The background colour of the slides shows which objective you are working on.
 ## Join the live session
 
 1. Scan the QR code on the classroom screen.
-2. Pick your team.
+2. Pick your team, or wait a moment for your student number.
 3. Tap **Got it**, **Not sure** or **Question**.
 4. On exercise screens, vote, type a short answer or put the steps in order.
 
-**Privacy:** do not type names. Your team number and what you send are stored in an online database (Google Firebase) used for the class. Google and GitHub also receive connection data, such as your IP address. Anyone who has the join link can see the answers of that class.
+**Privacy:** do not type names. Your team or student number and what you send are stored in an online database (Google Firebase) used for the class. Google and GitHub also receive connection data, such as your IP address. Anyone who has the join link can see the answers of that class.
 
 If you open the workshop on your own, your votes and points stay in your browser and nothing is sent to the lecturer.
 
