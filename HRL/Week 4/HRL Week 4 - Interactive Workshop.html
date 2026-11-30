@@ -203,19 +203,34 @@ dialog .row{margin:.5em 0}
 #joinQR svg{display:block;width:min(62vh,80vw);margin:auto}
 #joinCode{font-weight:800;color:var(--hot);letter-spacing:.1em}
 #joinLink{font-size:.75em;overflow-wrap:anywhere}
-#wall{width:96vw;max-width:96vw}
+#wall{width:96vw;max-width:96vw;max-height:96vh}
 .wallItem h3{margin:.6em 0 .2em}
-.bar{display:grid;grid-template-columns:minmax(0,1.3fr) 2.5em minmax(0,1fr) minmax(0,.7fr);gap:.6em;align-items:center;padding:.2em 0;border-top:1px solid var(--line)}
-.bar b{font-size:1.4em;text-align:right;color:var(--theme)}
-.bar .track{height:20px;background:#e4e6e8;border-radius:5px;overflow:hidden}
-.bar .fill{height:100%;background:var(--theme);transition:width .25s}
-.bar .by{font-size:.75em;color:var(--muted)}
+.votes{table-layout:fixed;width:100%}
+.votes th,.votes td{text-align:center;vertical-align:middle;padding:.2em .3em}
+.votes tr>:first-child{width:30%;text-align:left}
+.votes th[scope=col]{color:var(--theme);font-size:.75em;padding-inline:.1em;overflow-wrap:break-word}
+.votes th[scope=row]{font-weight:600}
+.votes td{font-size:1.5em;font-weight:800;color:#8a959c}
+.votes td.some{color:var(--ink);background:var(--warn-bg)}
+.votes .all{background:#e9ebed;color:var(--theme)}
+.votes .track{height:8px;background:#e4e6e8;border-radius:4px;overflow:hidden;margin-top:.15em}
+.votes .fill{height:100%;background:var(--theme);transition:width .25s}
+.fromPhones>.tally,.fromPhones>button{display:none}
+.phoneVotes p{margin:0 0 .3em;font-weight:800;color:var(--theme)}
+.ranked{font-size:.74em;line-height:1.18;padding-left:1.6em;margin:.1em 0}
+.ranked li{margin:.1em 0;padding:0 .3em;border-radius:6px}
+.ranked li.right{background:#e8f4ea;color:var(--good)}
+.ranked li.wrong{background:var(--bad-bg);color:var(--bad)}
+.ranked li.right::after{content:" ✓";font-weight:800}
+.ranked li.wrong::after{content:" ✗";font-weight:800}
+.teamCol .score{display:block;margin:0 0 .2em;font-size:.8em;color:var(--hot)}
+#dockAnswers.has{background:var(--sun);color:var(--ink);border-color:var(--sun)}
 .teamGrid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.6em;align-items:start}
 .teamCol{border:2px solid var(--line);border-radius:12px;padding:.4em;min-height:4em}
 .teamCol h4{margin:0 0 .3em;color:var(--theme)}
 .note{display:flex;gap:.5em;justify-content:space-between;align-items:flex-start;background:#f1f3f4;border-radius:10px;padding:.35em .6em;margin:.3em 0;overflow-wrap:anywhere}
 .note .remove{flex:none;font-size:.7em;padding:0 .5em}
-@media (max-width:760px){#dock{flex-wrap:wrap}.teamGrid{grid-template-columns:1fr}.bar{grid-template-columns:1fr 2.5em}.bar .track,.bar .by{grid-column:1/-1}}
+@media (max-width:760px){#dock{flex-wrap:wrap}.teamGrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-obj="0">
@@ -611,7 +626,7 @@ dialog .row{margin:.5em 0}
 <dialog id="menu" closedby="any" aria-labelledby="menuTitle"><div class="row" style="justify-content:space-between"><h1 id="menuTitle">All screens</h1><form method="dialog"><button autofocus>Close</button></form></div>
   <ol id="menulist"></ol>
   <p class="small">Keys: ← → or clicker to move · + and − text size · S scores · L live · A phone answers · M menu · F full screen</p>
-  <button id="resetAll">Reset for a new class (clears votes and points)</button>
+  <button id="resetAll">Reset for a new class (erases votes, points and phone answers)</button>
 </dialog>
 <dialog id="zoom" closedby="any" aria-label="Enlarged picture"><img alt=""><form method="dialog" class="row" style="justify-content:center;margin-top:.6rem"><button autofocus>Close</button></form></dialog>
 <dialog id="board" closedby="any" aria-labelledby="boardTitle"><div class="row" style="justify-content:space-between"><h1 id="boardTitle">Proposal Challenge</h1><form method="dialog"><button autofocus>Close</button></form></div>
@@ -754,7 +769,12 @@ if(!('closedBy' in HTMLDialogElement.prototype)){
   const outside=(e,d)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
   $$('dialog[closedby="any"]').forEach(d=>{let down=false;d.addEventListener('pointerdown',e=>{down=outside(e,d)});d.addEventListener('pointerup',e=>{if(down&&outside(e,d))d.close()})});
 }
-$('#resetAll').onclick=()=>{if(confirm('Clear all votes and points and start again?')){store.clear();location.hash='';location.reload()}};
+$('#resetAll').onclick=async()=>{
+  const online=hasOnline();
+  if(!confirm(online?'Erase all votes, points and phone answers, and start again?\n\nDownload the phone answers first if you want to keep them. Phones must scan the new code.':'Clear all votes and points and start again?'))return;
+  if(online&&!await resetOnline())alert('Votes and points are reset and there is a new class code, but the old phone answers could not be erased from the database (no connection).');
+  store.clear();location.hash='';location.reload();
+};
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('input,textarea,select')||$('dialog[open]'))return;
   const k=e.key;
@@ -976,6 +996,7 @@ $('#plateQ').addEventListener('click',()=>{if($$('#plateQ .fb.good').length===2)
 
 /* ---------- select in order ---------- */
 function order(root,steps){
+  root.classList.add('orderRoot');root.orderSteps=steps.map(s=>s[0]);
   const done=el('ol',{className:'steps card'}),pool=el('div',{className:'opts mt'}),out=el('div');out.setAttribute('aria-live','polite');
   let n=0;
   function reset(){
@@ -1195,6 +1216,8 @@ function question(){
   $$('[data-tally]',s).forEach(box=>items.push({p:words($('h2',s)),o:box.dataset.tally.split('|')}));
   if(s.dataset.vote){const [p,...o]=s.dataset.vote.split('|');items.push({p,o})}
   $$('.q',s).forEach(q=>items.push({p:words($('p',q)),o:$$('.opts button',q).map(words)}));
+  const ordering=$('.orderRoot',s);
+  if(ordering)items.push({p:words($('h2',s)),order:[...ordering.orderSteps].sort()});
   if($('#sortHyp',s))$$('#sortHyp .drag').map(words).sort().forEach(p=>items.push({p,o:['Hypothesis','Proposition']}));
   if($('#qOpts',s))items.push({p:words($('#qText')),o:$$('#qOpts button').map(b=>words(b).replace(/^[A-D]\. /,''))});
   if(s.dataset.ask)s.dataset.ask.split('|').forEach(p=>items.push({p}));
@@ -1231,7 +1254,7 @@ function drawDock(){
   $('#dockReact').textContent=offline?'⚠ Offline':REACTIONS.map(([k,icon])=>`${icon} ${r[k]}`).join('  ');
   $('#dockReact').title=offline?live.status:'Got it, not sure, question (this screen)';
   const a=$('#dockAnswers');a.classList.toggle('hidden',!live.now);
-  if(live.now)a.textContent=`Answers: ${answersFor(live.now.id).length}`;
+  if(live.now){const n=answersFor(live.now.id).length;a.textContent=`Team answers: ${n}`;a.classList.toggle('has',n>0)}
   const q=questions().length,b=$('#dockQuestions');b.classList.toggle('hidden',!q);b.textContent=`Questions: ${q}`;
 }
 function drawJoined(){
@@ -1239,6 +1262,44 @@ function drawJoined(){
   $('#liveJoined').textContent=`${people.length} joined`+(people.length?': '+[...Array(live.teams)].map((_,i)=>`Team ${i+1}: ${people.filter(([,v])=>teamOf(v)===i+1).length}`).join(' · '):'');
 }
 const removeButton=(label,path)=>{const b=el('button',{textContent:'✕',className:'remove',onclick(){send('DELETE',path)}});b.setAttribute('aria-label',label);return b};
+/* one row per option, one column per team */
+function voteTable(item,key,given){
+  const teams=[...Array(live.teams)].map((_,t)=>t+1),head=el('tr',{},el('td'),...teams.map(t=>el('th',{textContent:teamName(t-1),scope:'col'})),el('th',{textContent:'All',scope:'col',className:'all'}));
+  const rows=item.o.map(o=>{
+    const picked=given.filter(([,v])=>v.a[key]===o),share=given.length?100*picked.length/given.length:0;
+    const name=el('th',{textContent:o,scope:'row'}),fill=el('div',{className:'fill'});fill.style.width=share+'%';name.append(el('div',{className:'track'},fill));
+    return el('tr',{},name,...teams.map(t=>{const n=picked.filter(([,v])=>teamOf(v)===t).length;return el('td',{textContent:n,className:n?'some':''})}),el('td',{textContent:picked.length,className:'all'}));
+  });
+  return el('table',{className:'votes'},head,...rows);
+}
+/* vote screens show the phone votes on the slide itself */
+function drawTally(){
+  $$('.phoneVotes').forEach(n=>n.remove());$$('.fromPhones').forEach(n=>n.classList.remove('fromPhones'));
+  const box=$('[data-tally]',screens[cur]),q=live.now;
+  if(!box||!live.on||!q)return;
+  const given=answersFor(q.id).filter(([,v])=>v.a.i0!==undefined);
+  box.classList.add('fromPhones');
+  box.append(el('div',{className:'phoneVotes'},el('p',{textContent:given.length?`Votes from phones: ${given.length}`:'Waiting for votes from phones …'}),voteTable(q.items[0],'i0',given)));
+}
+/* one column per team: the order its phones sent, averaged when there are several */
+const checked=new Set();
+function orderGrid(id,item,key,given){
+  const right=$('.orderRoot',screens[cur]).orderSteps,steps=item.order,show=checked.has(id),grid=el('div',{className:'teamGrid'});
+  grid.style.setProperty('--n',live.teams);
+  for(let t=1;t<=live.teams;t++){
+    const sent=given.filter(([,v])=>teamOf(v)===t).map(([,v])=>String(v.a[key]).split(',').map(Number))
+      .filter(o=>o.length===steps.length&&new Set(o).size===o.length&&o.every(n=>steps[n]!==undefined));
+    const column=el('div',{className:'teamCol'},el('h4',{textContent:`${teamName(t-1)} (${sent.length})`}));
+    if(sent.length){
+      const ranked=steps.map((step,n)=>[step,sent.reduce((sum,o)=>sum+o.indexOf(n),0)/sent.length]).sort((a,b)=>a[1]-b[1]);
+      if(show)column.append(el('b',{className:'score',textContent:`${ranked.filter(([step],i)=>step===right[i]).length} of ${right.length} in the right place`}));
+      column.append(el('ol',{className:'ranked'},...ranked.map(([step],i)=>el('li',{textContent:step,className:show?(step===right[i]?'right':'wrong'):''}))));
+    }else column.append(el('p',{textContent:'No order yet.'}));
+    grid.append(column);
+  }
+  const check=el('button',{textContent:show?'Hide the check':'Check the order',className:'solid',onclick(){show?checked.delete(id):checked.add(id);drawWall()}});
+  return [el('div',{className:'row'},check,el('span',{className:'small',textContent:'With several phones in a team, you see their average order.'})),grid];
+}
 function drawWall(){
   if(!$('#wall').open)return;
   const box=$('#wallBody'),q=live.now;
@@ -1247,14 +1308,9 @@ function drawWall(){
   $('#wallTitle').textContent=`${screens[cur].dataset.title} · ${all.length} answered`;
   box.replaceChildren(...q.items.map((item,i)=>{
     const key='i'+i,given=all.filter(([,v])=>v.a[key]!==undefined),block=el('section',{className:'wallItem'},el('h3',{textContent:item.p}));
-    if(item.o){
-      item.o.forEach(o=>{
-        const picked=given.filter(([,v])=>v.a[key]===o),by=[...Array(teams)].map((_,t)=>picked.filter(([,v])=>teamOf(v)===t+1).length);
-        const fill=el('div',{className:'fill'});fill.style.width=(given.length?100*picked.length/given.length:0)+'%';
-        block.append(el('div',{className:'bar'},el('span',{className:'opt',textContent:o}),el('b',{textContent:picked.length}),el('div',{className:'track'},fill),
-          el('span',{className:'by',textContent:by.map((n,t)=>n?`T${t+1}: ${n}`:'').filter(Boolean).join(' · ')})));
-      });
-    }else{
+    if(item.order)block.append(...orderGrid(q.id,item,key,given));
+    else if(item.o)block.append(voteTable(item,key,given));
+    else{
       const grid=el('div',{className:'teamGrid'});grid.style.setProperty('--n',teams);
       for(let t=1;t<=teams;t++){
         const mine=given.filter(([,v])=>teamOf(v)===t);
@@ -1272,14 +1328,15 @@ function drawQuestions(){
   $('#asksBody').replaceChildren(...(list.length?list.map(([id,v])=>el('div',{className:'note'},
     el('span',{textContent:`${teamName(teamOf(v)-1)} · screen ${v.n}: ${v.text}`}),removeButton('Remove this question',`/questions/${id}`))):[el('p',{textContent:'No questions yet.'})]));
 }
-function drawLive(){drawDock();drawJoined();drawWall();drawQuestions()}
+function drawLive(){drawDock();drawTally();drawJoined();drawWall();drawQuestions()}
 
 /* ----- download everything as a spreadsheet file ----- */
 function csv(){
   const cell=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[['Type','Screen','Exercise','Question','Team','Answer','Time']],when=v=>v?new Date(v).toLocaleString():'';
   entries(live.data.answers).forEach(([id,people])=>{const q=live.asked[id]||{items:[]};
-    entries(people).forEach(([,v])=>entries(v.a).forEach(([k,answer])=>rows.push(['Answer',q.n,q.title||id,q.items[+k.slice(1)]?.p,v.team,answer,when(v.at)])))});
+    entries(people).forEach(([,v])=>entries(v.a).forEach(([k,answer])=>{const item=q.items[+k.slice(1)];
+      rows.push(['Answer',q.n,q.title||id,item?.p,v.team,item?.order?String(answer).split(',').map(n=>item.order[n]).join(' > '):answer,when(v.at)])}))});
   questions().forEach(([,v])=>rows.push(['Question',v.n,screens[v.n-1]?.dataset.title,'',v.team,v.text,when(v.at)]));
   entries(live.data.react).forEach(([,v])=>rows.push(['Reaction',v.n,screens[v.n-1]?.dataset.title,'',v.team,REACTIONS.find(r=>r[0]===v.r)?.[2],when(v.at)]));
   return rows.map(r=>r.map(cell).join(',')).join('\r\n');
@@ -1287,6 +1344,17 @@ function csv(){
 function download(){
   const url=URL.createObjectURL(new Blob(['﻿'+csv()],{type:'text/csv'})),a=el('a',{href:url,download:`HRL week 4 answers ${new Date().toISOString().slice(0,10)}.csv`});
   a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ----- reset for a new class: old phone answers must not come back ----- */
+function hasOnline(){return !!live.db}
+async function resetOnline(){
+  const url=roomURL();
+  const wasOn=live.on;live.on=false;disconnect();
+  let erased=true;
+  try{await queue;const r=await fetch(url,{method:'DELETE',signal:AbortSignal.timeout?.(8000)});if(!r.ok)throw new Error(r.status)}catch{erased=false}
+  lv.set('room',newCode());lv.del('asked');lv.set('on',wasOn?'1':'0');
+  return erased;
 }
 
 /* ----- panel ----- */
@@ -1314,12 +1382,13 @@ function start(){
 }
 function stop(){
   send('PUT','/state',{n:cur+1,teams:live.teams,open:false,at:Date.now()});
-  live.on=false;live.sent='';lv.set('on','0');disconnect();setStatus('');drawPanel();drawDock();
+  live.on=false;live.sent='';lv.set('on','0');disconnect();setStatus('');drawPanel();drawDock();drawTally();
 }
 const twice=(button,again,action)=>{const label=button.textContent;let timer;
   button.onclick=()=>{if(button.textContent!==again){button.textContent=again;timer=setTimeout(()=>button.textContent=label,5000);return}
     clearTimeout(timer);button.textContent=label;action()}};
 const openLive=()=>{drawPanel();$('#live').showModal()};
+$('#wall').addEventListener('close',()=>checked.clear());
 $('#liveBtn').onclick=openLive;
 $('#liveStart').onclick=start;
 $('#liveStop').onclick=stop;
