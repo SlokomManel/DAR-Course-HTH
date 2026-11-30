@@ -43,7 +43,6 @@ After this workshop you can:
 
 - a laptop with Excel (desktop app)
 - a web browser
-- a partner
 
 ## How to use
 
@@ -53,16 +52,9 @@ After this workshop you can:
 - On the last screen you can copy or download your results.
 - **Clear my answers** starts again.
 
-## Files
-
-| File | Content |
-|---|---|
-| `graphs_lab_Week-4_v2.html` | The workshop, one file, no installation. Video links need internet |
-| `qr_graph_lab.png` | QR code to the online workshop |
-
-## Link: 
-https://slokommanel.github.io/DAR-Course-HTH/DAR/Week%204/graphs_lab_Week-4_v2.html 
-
 ## Homework for workshop 5
 
 Grasple: Research WS#5A & WS#5B, Centrality and Dispersion. 2 orange allowed, the rest green.
+
+## Contact: 
+manel.slokom@live.fr or m.slokom@hotelschool.nl
