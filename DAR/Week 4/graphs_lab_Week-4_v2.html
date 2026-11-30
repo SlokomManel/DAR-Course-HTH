@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Graph Lab – DAR Workshop 4</title>
+<style>
+  :root {
+    color-scheme:light dark;
+    --paper:#ffffff; --ink:#22292A; --ink-2:#566262; --rule:#dfe6e6; --soft:#f4f7f7;
+    --c1:#923C3B; --c2:#0F8F75; --c3:#B8860B; --deep:#004F41; --mint:#E6F8F4; --on-c:#ffffff;
+    --good:#0b6b3a; --good-bg:#e5f5ec; --bad:#a3242a; --bad-bg:#fbeaea;
+    --sans:"Raleway",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --serif:"Larken","Iowan Old Style",Palatino,Georgia,serif;
+    accent-color:var(--c1);
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --paper:#12181a; --ink:#f2f5f4; --ink-2:#a3b0ae; --rule:#2a3536; --soft:#1a2224;
+    --c1:#d0625f; --c2:#1f9e83; --c3:#b08a28; --deep:#64DCBF; --mint:#123029; --on-c:#12181a;
+    --good:#7fe0a8; --good-bg:#11301f; --bad:#ff9d9d; --bad-bg:#3a1b1d; } }
+
+  *,*::before,*::after { box-sizing:border-box; }
+  * { margin:0; }
+  html { -webkit-text-size-adjust:100%; }
+  html { font-size:16px; }
+  body { min-height:100dvh; display:flex; flex-direction:column; background:var(--paper); color:var(--ink); font:400 1rem/1.5 var(--sans);
+    font-variant-numeric:lining-nums;
+    padding:max(.5rem,env(safe-area-inset-top)) max(1.2rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(1.2rem,env(safe-area-inset-left)); }
+  header, main, .bar { width:100%; max-width:76rem; margin-inline:auto; }
+  main { flex:1 0 auto; }
+  [hidden] { display:none !important; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:.3rem 1rem; flex-wrap:wrap; font-size:.8rem; font-weight:600; letter-spacing:.04em; color:var(--ink-2); }
+  .top b { color:var(--c1); }
+
+  .tools { display:flex; gap:1rem; }
+  .link { font:600 .8rem var(--sans); background:none; border:0; color:var(--ink-2); text-decoration:underline; cursor:pointer; padding:.2rem 0; }
+  nav { border-bottom:1px solid var(--rule); }
+  nav ol { list-style:none; padding:.4rem .1rem; display:flex; gap:.3rem; overflow-x:auto; }
+  nav button { white-space:nowrap; font:600 .82rem var(--sans); border:1px solid var(--rule); border-radius:99px; background:transparent; color:var(--ink); padding:.4rem .8rem; cursor:pointer; min-block-size:2.4rem; }
+  nav button[aria-current="step"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  nav button.done::after { content:" ✓"; color:var(--good); font-weight:800; }
+  nav button[aria-current="step"].done::after { color:inherit; }
+
+  h1 { font:800 clamp(2.4rem,5vw,3.8rem)/1.02 var(--sans); letter-spacing:-.035em; }
+  h1 span { color:var(--c1); }
+  h1 em { font:italic 400 1em var(--serif); color:var(--deep); }
+  h2 { font:800 1.5rem/1.15 var(--sans); letter-spacing:-.02em; }
+  h3 { font:700 1.25rem/1.25 var(--sans); }
+  h4 { font:700 1rem/1.3 var(--sans); margin-top:.8rem; }
+  .station { padding-block:.7rem; }
+  .head { display:flex; align-items:baseline; flex-wrap:wrap; gap:.1rem 1rem; margin-bottom:.7rem; }
+  .screen > p:first-child, .col > p:first-child, .col > :first-child { margin-top:0; }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem 2.5rem; align-items:start; }
+  .col { min-width:0; }
+  @media (min-width:60rem) { .cols { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  p, ul.txt, ol.txt { margin-top:.7rem; max-width:44rem; }
+  ul.txt, ol.txt { padding-left:1.3rem; }
+  .lead { font-size:1.1rem; color:var(--ink-2); }
+  .eyebrow { font-size:.85rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--c1); }
+  .small { font-size:.95rem; color:var(--ink-2); }
+  a { color:var(--deep); font-weight:600; }
+
+  .btn { font:700 .88rem var(--sans); min-block-size:2.7rem; padding-inline:1.2rem; border:2px solid var(--ink); border-radius:99px; background:transparent; color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:.4rem; }
+  .btn:hover { background:var(--ink); color:var(--paper); }
+  .btn.primary { background:var(--ink); color:var(--paper); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; background:transparent; color:var(--ink); }
+  :focus-visible { outline:3px solid var(--c3); outline-offset:3px; }
+  .actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.7rem; align-items:center; }
+  .bar { position:sticky; bottom:0; z-index:20; background:var(--paper); border-top:1px solid var(--rule); padding-block:.5rem;
+    display:flex; justify-content:space-between; align-items:center; gap:.5rem 1rem; flex-wrap:wrap; }
+  .dots { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.3rem; }
+  .dots button { font:700 .8rem var(--sans); inline-size:2rem; block-size:2rem; border-radius:50%; border:1.5px solid var(--rule); background:transparent; color:var(--ink); cursor:pointer; }
+  .dots button[aria-current="true"] { background:var(--c1); border-color:var(--c1); color:var(--on-c); }
+  .dots span { font-size:.82rem; font-weight:700; color:var(--ink-2); margin-left:.5rem; }
+  fieldset { border:0; padding:0; margin-top:.9rem; min-inline-size:0; }
+  legend { font-weight:700; padding:0; max-width:44rem; }
+  .opts { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.4rem; }
+  .opt { font:600 1rem var(--sans); border:1.5px solid var(--rule); border-radius:.7rem; background:transparent; color:var(--ink); padding:.35rem .8rem; min-block-size:2.4rem; cursor:pointer; text-align:left; }
+  .opt:hover { border-color:var(--ink); }
+  .opt.right { background:var(--good-bg); border-color:var(--good); color:var(--good); }
+  .opt.right::before { content:"✓ "; }
+  .opt.wrong { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
+  .opt.wrong::before { content:"✗ "; }
+  .fb { margin-top:.3rem; font-size:1rem; max-width:44rem; }
+  .fb:empty { display:none; }
+  .fb.right { color:var(--good); } .fb.wrong { color:var(--bad); }
+  .num { display:flex; gap:.5rem; margin-top:.35rem; flex-wrap:wrap; align-items:center; }
+  input[type=text], input[inputmode=decimal], textarea { font:inherit; color:var(--ink); background:var(--paper); border:1.5px solid var(--ink-2); border-radius:.6rem; padding:.5rem .7rem; }
+  input[inputmode=decimal] { width:8rem; }
+  textarea { width:100%; min-height:9rem; resize:vertical; display:block; margin-top:.5rem; }
+
+  .trio { display:grid; grid-template-columns:minmax(0,1fr); gap:0 1.5rem; align-items:start; }
+  @media (min-width:60rem) { .trio { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .two { display:grid; grid-template-columns:minmax(0,1fr); gap:0 2.5rem; align-items:start; }
+  @media (min-width:44rem) { .two { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .card { border:1px solid var(--rule); border-radius:1rem; padding:1rem 1.4rem 1.2rem; max-width:46rem; margin-inline:auto; }
+  @media (min-width:60rem) { .card.three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 1.5rem; max-width:none; align-content:start; }
+    .card.three > h3, .card.three > p { grid-column:1 / -1; } }
+  .card .scene { font-size:1.15rem; font-weight:600; max-width:none; }
+  .warm .col { margin-top:.9rem; }
+  fieldset:disabled { opacity:.35; }
+  fieldset:disabled .opt { cursor:not-allowed; border-color:var(--rule); }
+  .card legend { font-size:1rem; color:var(--ink-2); }
+  .examples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.8rem; }
+  .examples > div { background:var(--soft); border-radius:1rem; padding:.6rem 1rem .8rem; }
+  .examples b { color:var(--c1); }
+  .examples p { margin-top:.2rem; }
+  .examples ul { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.4rem; }
+  .examples li { border:1px solid var(--rule); background:var(--paper); border-radius:99px; padding:0 .6rem; font-size:1rem; }
+  .examples.levels > div { background:none; padding:0 1rem; display:contents; }       /* one question under each example */
+  .examples.levels fieldset { padding-inline:1rem; }
+  .chart { margin-top:.7rem; width:100%; max-width:44rem; position:relative; }
+  .chart svg { display:block; width:100%; height:auto; overflow:visible; }
+  .chart-title { font-weight:700; font-size:1.05rem; margin-bottom:.4rem; }
+  .pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:1.5rem; align-items:start; }
+  svg text { fill:var(--ink-2); font:600 14px var(--sans); }
+  svg text.v { fill:var(--ink); font-weight:700; }
+  svg .grid { stroke:var(--rule); stroke-width:1; }
+  svg .axis { stroke:var(--ink-2); stroke-width:1; }
+  .m1 { fill:var(--c1); } .m2 { fill:var(--c2); } .m3 { fill:var(--c3); }
+  .hit { fill:transparent; }
+  [data-tip]:hover:not(.hit), [data-tip]:focus-visible:not(.hit) { filter:brightness(1.15); }
+  .tip { position:fixed; z-index:50; pointer-events:none; background:var(--ink); color:var(--paper); font:600 .8rem/1.35 var(--sans); padding:.4rem .6rem; border-radius:.5rem; white-space:pre; }
+  .legend { display:flex; flex-wrap:wrap; gap:.3rem 1.1rem; font-size:.95rem; font-weight:600; color:var(--ink-2); margin-top:.5rem; }
+  .legend i { display:inline-block; width:.8rem; height:.8rem; border-radius:3px; margin-right:.35rem; vertical-align:-1px; }
+
+  .range { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; margin-top:.5rem; font-weight:700; }
+  input[type=range] { inline-size:min(100%,18rem); min-block-size:2.4rem; }
+  .stats { display:flex; flex-wrap:wrap; gap:.6rem 1.6rem; margin-top:.8rem; }
+  .stats div { font-size:.85rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); }
+  .stats strong { display:block; font:800 1.4rem var(--sans); letter-spacing:-.02em; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .dot { cursor:grab; touch-action:none; }
+  .dot:active { cursor:grabbing; }
+
+  .scroll { overflow:auto; max-width:100%; margin-top:.6rem; }
+  table { border-collapse:collapse; font-size:1rem; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--rule); padding:.2rem .9rem; text-align:left; }
+  td.n, th.n { text-align:right; }
+  details { margin-top:.8rem; }
+  summary { cursor:pointer; font-weight:700; font-size:.9rem; padding-block:.3rem; }
+  .steps { background:var(--soft); border-radius:1rem; padding:.6rem 1.2rem .8rem; margin-top:.7rem; }
+  .note { background:var(--mint); border-radius:1rem; padding:.6rem 1.2rem .8rem; margin-top:.7rem; }
+  .steps > :first-child, .note > :first-child { margin-top:0; }
+  .checks { list-style:none; padding:0; margin-top:.6rem; font-size:1rem; }
+  .checks li::before { content:"○ "; color:var(--ink-2); font-weight:800; }
+  .checks li.ok::before { content:"✓ "; color:var(--good); }
+  .score { font:800 4rem/1 var(--sans); letter-spacing:-.05em; color:var(--deep); margin-top:.5rem; }
+  dialog { margin:auto; border:1px solid var(--rule); border-radius:1rem; padding:1.4rem; background:var(--paper); color:var(--ink); max-width:min(26rem,92vw); }
+  dialog::backdrop { background:rgb(0 0 0 / .5); }
+  .tree { margin-top:.5rem; text-align:center; line-height:1.3; }
+  .tree .node { border:2px solid var(--ink); border-radius:.7rem; padding:.3rem .8rem; }
+  .tree .root { width:fit-content; margin-inline:auto; font-weight:700; }
+  .branches { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; position:relative; margin-top:1.2rem; }
+  .branch { --line:var(--c1); display:flex; flex-direction:column; gap:.9rem; min-width:0; }
+  .branch.num { --line:var(--c2); }
+  .branch .node { border-color:var(--line); }
+  .branch .node b { font-size:1.15em; margin-right:.3rem; }
+  .branch > * { position:relative; }
+  .branch > * + *::before { content:""; position:absolute; left:50%; bottom:100%; height:.9rem; border-left:2px solid var(--line); }
+  .ask { background:var(--soft); border-radius:.7rem; padding:.25rem .8rem; font-weight:700; }
+  .leaves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+  .leaf { border:2px solid var(--line); border-radius:.7rem; padding:.3rem .5rem; }
+  .leaf span { font-weight:700; color:var(--ink-2); margin-right:.4rem; }
+  .leaf p { margin:.1rem auto 0; }
+  .branch > p.also { margin:0; max-width:none; background:var(--mint); border:2px dashed var(--line); border-radius:.7rem; padding:.35rem .8rem; }
+  .goals { list-style:none; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem .8rem; }
+  .goals li { border:2px solid var(--line); border-radius:.7rem; padding:.3rem .5rem; }
+  .goals strong { display:block; font-size:1.1em; }
+  @media (min-width:60rem) {
+    .branches { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; }
+    .branches::before { content:""; position:absolute; left:calc(25% - .5rem); right:calc(25% - .5rem); top:-.6rem; height:.6rem; border:2px solid var(--ink-2); border-bottom:0; }
+    .tree .root::after { content:""; position:absolute; left:50%; top:100%; height:.6rem; border-left:2px solid var(--ink-2); }
+    .tree .root { position:relative; }
+  }
+  /* Laptop and projector: one screen at a time, everything grows or shrinks with the window */
+  @media (min-width:60rem) and (min-height:30rem) {
+    body { height:100dvh; overflow:hidden; font-size:1rem; }
+    header, main, .bar { max-width:none; }
+    main { flex:1 1 0; min-height:0; overflow:auto; }
+    header, .bar { --u:clamp(14px, min(1.2vw, 2.2vh), 24px); }
+    .top, .link { font-size:calc(var(--u) * .95); }
+    nav button { font-size:var(--u); min-block-size:calc(var(--u) * 2.2); padding:.2em .7em; }
+    .bar .btn { font-size:calc(var(--u) * 1.05); min-block-size:calc(var(--u) * 2.5); padding-inline:1.2em; }
+    .dots button { font-size:calc(var(--u) * .95); inline-size:calc(var(--u) * 2.1); block-size:calc(var(--u) * 2.1); }
+    .dots span { font-size:var(--u); }
+    .bar { padding-block:.4rem; }
+    .station { padding-block:.4rem; }
+    .head { margin-bottom:.4rem; }
+  }
+  @media (forced-colors: active) { .m1,.m2,.m3 { fill:CanvasText; } }
+  /* Today’s three objectives, in the colours of the objective slides */
+  :root { --o1:#004F41; --o2:#006789; --o3:#BA4356; }
+  [data-obj="1"] { --obj:var(--o1); }
+  [data-obj="2"] { --obj:var(--o2); }
+  [data-obj="3"] { --obj:var(--o3); }
+  body[data-obj] { background:var(--obj); }
+  body[data-obj] main { background:var(--paper); border-radius:.8rem; padding-inline:1.2rem; margin-block:.4rem; }
+  body[data-obj] :is(header, .top, .top b, .link, .dots span) { color:#fff; }
+  body[data-obj] nav { border-color:transparent; }
+  body[data-obj] .bar { background:var(--obj); border-color:transparent; }
+  body[data-obj] .bar .btn, body[data-obj] .dots button { border-color:#fff; color:#fff; background:transparent; }
+  body[data-obj] .bar .btn.primary, body[data-obj] .dots button[aria-current="true"] { background:#fff; color:var(--obj); }
+  body[data-obj] .bar .btn:hover:not(:disabled) { background:#fff; color:var(--obj); }
+  body[data-obj] nav button { border-color:#ffffffb0; color:#fff; }
+  nav button[data-obj] { background:var(--obj); color:#fff; border:2px solid #ffffffb0; }
+  nav button[data-obj][aria-current="step"] { background:#fff; color:var(--obj); border-color:var(--obj); font-weight:800; }
+  body[data-obj] nav button:not([data-obj])[aria-current="step"] { background:#fff; color:var(--obj); }
+  nav button[data-obj].done::after { color:inherit; }
+  .station[data-obj] .eyebrow { background:var(--obj); color:#fff; border-radius:.4rem; padding:.15rem .6rem; }
+  .objectives { display:grid; gap:.6rem; margin-top:.6rem; }
+  .obj { display:grid; grid-template-columns:max-content minmax(0,1fr); border:2px solid var(--obj); border-radius:.6rem; overflow:hidden; }
+  .obj b { background:var(--obj); color:#fff; display:grid; place-items:center; padding:.5rem .9rem; }
+  .obj p { margin:0; padding:.4rem .9rem; }
+  .obj span { display:block; font-size:.85rem; color:var(--ink-2); font-weight:700; }
+  #tb-guests th, #tb-guests td { padding-block:.05rem; line-height:1.3; }
+  @media (forced-colors: active) { nav button[aria-current="step"] { outline:3px solid; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><span><b>Hotelschool The Hague</b> · DAR · Year 1 · Workshop 4 · Graphs &amp; Excel</span>
+    <span class="tools"><button class="link" type="button" id="smaller" aria-label="Smaller text">A−</button><button class="link" type="button" id="bigger" aria-label="Larger text">A+</button><button class="link" type="button" id="full">Full screen</button><button class="link" type="button" id="wipe">Clear my answers</button></span></div>
+  <nav aria-label="Workshop steps"><ol id="nav"></ol></nav>
+</header>
+
+<main id="main">
+  <section class="station" data-title="Start">
+    <div class="screen" data-name="Welcome">
+      <div class="cols"><div class="col">
+<h1><span>Show it.</span><br>Read it.<br><em>Conclude.</em></h1>
+<p class="lead">You are the new analyst of a hotel. The manager has data and no time. Your job: choose the right graph, build it in Excel and say what it means.</p>
+      </div><div class="col">
+<h3>After today you can</h3>
+<div class="objectives">
+  <div class="obj" data-obj="1"><b>Objective 1</b><p>Use the levels of measurement as building blocks for analysis <span>Step 1</span></p></div>
+  <div class="obj" data-obj="2"><b>Objective 2</b><p>Choose, draw and read six graphs, and conclude from them <span>Steps 2, 3 and 7</span></p></div>
+  <div class="obj" data-obj="3"><b>Objective 3</b><p>Make these graphs in Excel <span>Steps 4, 5 and 6</span></p></div>
+</div>
+<h4>You need</h4>
+<ul class="txt">
+  <li>a laptop with Excel (desktop app)</li>
+  <li>a partner: one reads, one clicks, swap at each step</li>
+</ul>
+<p class="small">Your answers are saved in this browser only. At the end you can copy your results.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="1" data-title="1 · Warm-up">
+    <div class="head"><p class="eyebrow">Objective 1 · Step 1 · Recap</p><h2>Same question, different data</h2></div>
+    <div class="screen" data-name="Which level?">
+      <div class="examples">
+      <div><b>Example 1</b><p>How old are you? ……………</p></div>
+      <div><b>Example 2</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li></ul></div>
+      <div><b>Example 3</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li><li>Do not want to tell</li></ul></div>
+    </div>
+      <div class="examples levels"><div data-quiz="levels" data-from="0" data-to="2"></div><div data-quiz="levels3"></div></div>
+    </div>
+    <div class="screen" data-name="Check the options">
+      <div class="examples">
+      <div><b>Example 1</b><p>How old are you? ……………</p></div>
+      <div><b>Example 2</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li></ul></div>
+      <div><b>Example 3</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li><li>Do not want to tell</li></ul></div>
+    </div>
+      <div data-quiz="levels" data-from="2" data-to="4" class="two"></div>
+    </div>
+    <div class="screen" data-name="Repair the question">
+      <div class="examples">
+      <div><b>Example 1</b><p>How old are you? ……………</p></div>
+      <div><b>Example 2</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li></ul></div>
+      <div><b>Example 3</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li><li>Do not want to tell</li></ul></div>
+    </div>
+      <div data-quiz="levels" data-from="4" data-to="6" class="two"></div>
+    </div>
+    <div class="screen" data-name="Which question to use">
+      <div class="examples">
+      <div><b>Example 1</b><p>How old are you? ……………</p></div>
+      <div><b>Example 2</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li></ul></div>
+      <div><b>Example 3</b><p>How old are you?</p><ul><li>&lt; 18</li><li>19–40</li><li>41–60</li><li>61–80</li><li>&gt; 80</li><li>Do not want to tell</li></ul></div>
+    </div>
+      <div data-quiz="levels" data-from="6" data-to="7" class="two"></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="2" data-title="2 · Which graph?" id="picker">
+    <div class="head"><p class="eyebrow">Objective 2 · Step 2 · In-class assignment 1</p><h2>Which graph can you use?</h2></div>
+  </section>
+
+  <section class="station" data-obj="2" data-title="3 · Graph lab">
+    <div class="head"><p class="eyebrow">Objective 2 · Step 3 · Theory you can play with</p><h2>Graph lab: six graphs</h2></div>
+    <div class="screen" data-name="Pie and bar">
+      <h3>One variable in categories</h3>
+      <p>Add options one by one. At what point does the pie become hard to read? Try to say which slice is bigger: D or E.</p>
+      <div class="range"><label for="nCat">Number of options: <output id="nCatOut">3</output></label><input type="range" id="nCat" min="2" max="9" value="3"><span class="small"><b>Rule:</b> 1–4 options pie, 5 or more bar. Ordered categories: bar.</span></div>
+      <div class="cols">
+        <figure class="chart"><figcaption class="chart-title">Pie chart: share of guests (%)</figcaption><div id="ch-pie"></div></figure>
+        <figure class="chart"><figcaption class="chart-title">Bar chart: number of guests</figcaption><div id="ch-bar"></div></figure>
+      </div>
+    </div>
+    <div class="screen" data-name="Histogram">
+      <div class="cols"><div class="col">
+<h3>Histogram: how is one number spread?</h3>
+<p>Age of 20 hotel guests. Change the bin width (the size of each age group). Same data, different story?</p>
+<div class="range"><label for="bin">Bin width: <output id="binOut">10</output> years</label><input type="range" id="bin" min="0" max="3" value="1" step="1"></div>
+<figure class="chart"><figcaption class="chart-title">Age of the hotel guest (number of guests per group)</figcaption><div id="ch-hist"></div></figure>
+      </div><div class="col">
+<div data-quiz="hist"></div>
+<p class="small">Ages: 23, 27, 31, 34, 36, 39, 41, 43, 46, 48, 51, 52, 55, 57, 58, 61, 64, 68, 74, 93</p>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Line graph">
+      <div class="cols"><div class="col">
+<h3>Line graph: what is the trend over time?</h3>
+<p>Sales of the most popular room service item, in thousands (USD). Point at the graph to read the values.</p>
+<figure class="chart"><div id="ch-line"></div></figure>
+      </div><div class="col">
+<div data-quiz="line"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Build a boxplot">
+      <div class="cols"><div class="col">
+<h3>Build your own boxplot</h3>
+<p>Daily income of F&amp;B outlet A on 9 days (in €). <b>Drag the dots</b>, or select a dot and use the arrow keys.</p>
+<figure class="chart"><div id="ch-build"></div></figure>
+<div class="stats" id="boxStats" aria-live="polite"></div>
+<div class="actions"><button class="btn" id="boxReset" type="button">Reset dots</button></div>
+      </div><div class="col">
+<h3>Challenges</h3>
+<ol class="txt">
+  <li>Make the box wider while the median stays the same.</li>
+  <li>Drag the highest dot to 290. Which changes more: the <b>median</b> or the <b>mean</b>?</li>
+  <li>Can you make a dot appear as an outlier (an open circle outside the whiskers)?</li>
+</ol>
+<div class="note"><p><b>Read it:</b> box = middle 50% of the data. Line in the box = median. Whiskers = lowest and highest value. A value far from the box is drawn as a separate dot (outlier).</p></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Compare two boxplots">
+      <div class="cols"><div class="col">
+<h3>Now compare two outlets</h3>
+<figure class="chart"><figcaption class="chart-title">Income per day (€)</figcaption><div id="ch-two"></div></figure>
+      </div><div class="col">
+<div data-quiz="box"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Spot the pattern">
+      <div class="cols"><div class="col">
+<h3>Scatterplot: do two numbers move together?</h3>
+<figure class="chart" style="max-width:30rem"><figcaption class="chart-title" id="gameTitle"></figcaption><div id="ch-game"></div></figure>
+      </div><div class="col">
+<h3>Spot the pattern. Five rounds.</h3>
+<div class="opts" id="gameOpts"></div>
+<p class="fb" id="gameFb" aria-live="polite"></p>
+<div class="actions"><button class="btn" id="gameNext" type="button" hidden>Next plot</button></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Cause or correlation">
+      <div class="cols"><div class="col">
+<h3>Hotel example</h3>
+<figure class="chart"><figcaption class="chart-title">Employee absence and guest complaints</figcaption><div id="ch-abs"></div></figure>
+      </div><div class="col">
+<div data-quiz="scatter" data-from="0" data-to="2"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Ice cream and sharks">
+      <h3>One more: why do these move together?</h3>
+      <div data-quiz="scatter" data-from="2" data-to="3"></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="3" data-title="4 · Excel basics">
+    <div class="head"><p class="eyebrow">Objective 3 · Step 4 · Excel basics</p><h2>Let’s try this in Excel</h2></div>
+    <div class="screen" data-name="The data">
+      <div class="cols"><div class="col">
+<h3>Hotel guest feedback: 10 guests</h3>
+<p>Copy the data and paste it into cell A1 of an empty sheet. You make three graphs:</p>
+<ol class="txt"><li>What types of guests stay with us?</li><li>How satisfied are our guests?</li><li>Does cleanliness affect satisfaction?</li></ol>
+<div class="actions"><button class="btn primary" type="button" data-copy="guests">Copy data for Excel</button></div>
+      </div><div class="col">
+<div class="scroll" id="tb-guests"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Pie chart">
+      <div class="cols"><div class="col">
+<h3>Graph 1 · What types of guests stay with us?</h3>
+<div class="steps"><ol class="txt"><li>In J1:K5 make two columns: <b>Guest_type</b> and <b>Count</b>. Count each type.</li><li>Select J1:K5.</li><li><b>Insert</b> → <b>Pie</b> chart.</li><li>Right-click the title → Edit title. Show the percentages.</li></ol><p><a href="https://www.youtube.com/watch?v=FVRJU--8YMY" target="_blank" rel="noopener">Video: pie chart in Excel</a></p></div>
+      </div><div class="col">
+<div data-quiz="gpie"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Bar chart">
+      <div class="cols"><div class="col">
+<h3>Graph 2 · How satisfied are our guests?</h3>
+<div class="steps"><ol class="txt"><li>In M1:N6 make two columns: <b>Rating</b> (1 to 5) and <b>Count</b>.</li><li>Select M1:N6. Keep rating 1, even with no guests.</li><li><b>Insert</b> → <b>Column</b> chart.</li><li>Title: Guest Satisfaction Levels.</li></ol><p><a href="https://www.youtube.com/watch?v=N1arGW6ZxSE" target="_blank" rel="noopener">Video: bar chart in Excel</a></p></div>
+      </div><div class="col">
+<div data-quiz="gbar"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Scatterplot">
+      <div class="cols"><div class="col">
+<h3>Graph 3 · Does cleanliness affect satisfaction?</h3>
+<div class="steps"><ol class="txt"><li>Select the <b>Cleanliness</b> column, hold Ctrl (Mac: ⌘) and select <b>Satisfaction</b>.</li><li><b>Insert</b> → <b>Scatter</b> chart.</li><li>Check the axes: Cleanliness on X, Satisfaction on Y. Swapped? Right-click → Select Data → Edit.</li><li>Title: Does Cleanliness Affect Satisfaction?</li></ol><p class="small">For this scatterplot we place the 1–5 ratings on number axes.</p><p><a href="https://www.youtube.com/watch?v=MfEAEmdFOBo" target="_blank" rel="noopener">Video: scatter plot in Excel</a></p></div>
+<div data-quiz="gscat" data-from="0" data-to="2"></div>
+      </div><div class="col">
+<div data-quiz="gscat" data-from="2" data-to="4"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Compare">
+      <h3>Compare with your own graphs</h3>
+      <div class="actions"><button class="btn" type="button" data-reveal="rv-basic" data-needs="gpie,gbar,gscat">Show example graphs</button><span class="small" data-hint="rv-basic">Answer at least one question for each graph first.</span></div>
+      <div id="rv-basic" hidden><div class="trio">
+        <figure class="chart"><figcaption class="chart-title">Types of guests</figcaption><div id="ch-gpie"></div><p>Equal numbers of couples, families and business guests. Solo travellers are rare.</p></figure>
+        <figure class="chart"><figcaption class="chart-title">Guest satisfaction levels</figcaption><div id="ch-gbar"></div><p>Guests are generally satisfied: 9 of 10 gave 3, 4 or 5.</p></figure>
+        <figure class="chart"><figcaption class="chart-title">Cleanliness and satisfaction</figcaption><div id="ch-gscat"></div><p>Strong positive relationship: cleaner goes together with more satisfied. 10 guests do not prove a cause.</p></figure>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="3" data-title="5 · Best graph">
+    <div class="head"><p class="eyebrow">Objective 3 · Step 5 · In-class assignment 3</p><h2>Create the best graphs</h2></div>
+    <div class="screen" data-name="New interns">
+      <div class="cols"><div class="col">
+<h3>1 · New interns</h3>
+<p>Of all new interns who started in the hotel in the last 2 years, there were 70 boys and 50 girls. Test the graphs, then make the best one in Excel.</p>
+<div class="actions" id="try-int" role="group" aria-label="Try a graph for the interns"></div>
+<figure class="chart"><div id="ch-int"></div></figure>
+<p class="fb" id="fb-int" aria-live="polite"></p>
+      </div><div class="col">
+<div data-quiz="interns"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Performance: test">
+      <h3>2 · Performance, Hilton Orlando (n = 134)</h3>
+      <div class="cols"><div class="col">
+<div class="actions" id="try-perf" role="group" aria-label="Try a graph for performance"></div>
+<figure class="chart"><div id="ch-perf"></div></figure>
+<p class="fb" id="fb-perf" aria-live="polite"></p>
+      </div><div class="col">
+<div class="scroll" id="tb-perf"></div>
+<div class="actions"><button class="btn" type="button" data-copy="perf">Copy table for Excel</button></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Performance: choose">
+      <h3>Performance: your choice</h3>
+      <div data-quiz="perfq" class="two"></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="3" data-title="6 · Advanced Excel">
+    <div class="head"><p class="eyebrow">Objective 3 · Step 6 · In-class assignment 4</p><h2>Advanced graphs in Excel</h2></div>
+    <div class="screen" data-name="The data">
+      <div class="cols"><div class="col">
+<h3>One hotel, 39 periods</h3>
+<p>Occupancy %, average satisfaction score (1–5), number of complaints and the occupancy target.</p>
+<div class="actions"><button class="btn primary" type="button" id="dl">Download data (CSV)</button><button class="btn" type="button" data-copy="full">Copy data for Excel</button></div>
+<p>You make three graphs: a boxplot, a scatterplot and a line graph.</p>
+<p class="small">Extra: a histogram of occupancy. <a href="https://www.youtube.com/watch?v=_nUhGuWkSzE" target="_blank" rel="noopener">Video: histogram in Excel</a></p>
+      </div><div class="col">
+<div class="scroll" id="tb-full" style="max-height:22rem" tabindex="0" aria-label="Data table"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Boxplot">
+      <div class="cols"><div class="col">
+<h3>A · Boxplot of occupancy %</h3>
+<div class="steps" id="st-box"><ol class="txt"><li>Select the occupancy column (with its heading).</li><li><b>Insert</b> → statistic chart → <b>Box and Whisker</b>.</li><li>Add data labels so you can read the values.</li></ol><p><a href="https://www.youtube.com/watch?v=39lsUsJsc2c" target="_blank" rel="noopener">Video: box plot in Excel</a></p></div>
+      </div><div class="col">
+<div data-quiz="advbox" data-from="0" data-to="3"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Read the box">
+      <div class="cols"><div class="col">
+<h3>A · Read the box</h3>
+<div class="actions"><button class="btn" type="button" data-reveal="rv-box" data-needs="advbox">Compare with model graph</button></div>
+<div id="rv-box" hidden><figure class="chart"><figcaption class="chart-title">Occupancy % (39 periods)</figcaption><div id="ch-mbox"></div></figure></div>
+      </div><div class="col">
+<div data-quiz="advbox" data-from="3" data-to="5"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Scatterplot">
+      <div class="cols"><div class="col">
+<h3>B · Scatterplot: satisfaction and complaints</h3>
+<div class="steps" id="st-scat"><ol class="txt"><li>Select the satisfaction and complaints columns.</li><li><b>Insert</b> → <b>Scatter</b> (dots only, no lines).</li><li>Add both axis titles.</li></ol><p><a href="https://www.youtube.com/watch?v=MfEAEmdFOBo" target="_blank" rel="noopener">Video: scatter plot in Excel</a></p></div>
+<div id="rv-scat" hidden><figure class="chart"><figcaption class="chart-title">Satisfaction × complaints (a bigger dot means several periods)</figcaption><div id="ch-mscat"></div></figure></div>
+<div class="actions"><button class="btn" type="button" data-reveal="rv-scat" data-swap="st-scat" data-needs="advscat">Compare with model graph</button></div>
+      </div><div class="col">
+<div data-quiz="advscat"></div>
+      </div></div>
+    </div>
+    <div class="screen" data-name="Line graph">
+      <div class="cols"><div class="col">
+<h3>C · Line graph: occupancy over time</h3>
+<div class="steps" id="st-line"><ol class="txt"><li>Select occupancy and target.</li><li><b>Insert</b> → <b>Line</b>.</li><li>Rename the series (not “Series1”) and label the axes.</li></ol><p><a href="https://www.youtube.com/watch?v=3o11OlLgYDo" target="_blank" rel="noopener">Video: line graph in Excel</a></p></div>
+<div id="rv-line" hidden><figure class="chart"><figcaption class="chart-title">Occupancy and target (%)</figcaption><div id="ch-mline"></div></figure></div>
+<div class="actions"><button class="btn" type="button" data-reveal="rv-line" data-swap="st-line" data-needs="advline">Compare with model graph</button></div>
+      </div><div class="col">
+<div data-quiz="advline"></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="station" data-obj="2" data-title="7 · Conclude" id="concl">
+    <div class="head"><p class="eyebrow">Objective 2 · Step 7 · Class discussion</p><h2>What are your conclusions?</h2></div>
+  </section>
+
+  <section class="station" data-title="8 · Exit ticket">
+    <div class="head"><p class="eyebrow">Step 8 · Check yourself</p><h2>Exit ticket</h2></div>
+    <div class="screen" data-name="Questions 1–2">
+      <p>On your own this time. Your <b>first</b> click counts.</p>
+      <div data-quiz="exit" data-from="0" data-to="2" class="two"></div>
+    </div>
+    <div class="screen" data-name="Questions 3–4">
+      <div data-quiz="exit" data-from="2" data-to="4" class="two"></div>
+    </div>
+    <div class="screen" data-name="Questions 5–6">
+      <div data-quiz="exit" data-from="4" data-to="6" class="two"></div>
+    </div>
+    <div class="screen" data-name="Questions 7–8">
+      <div data-quiz="exit" data-from="6" data-to="8" class="two"></div>
+    </div>
+    <div class="screen" data-name="Decision tree">
+      <h3>Decision tree: which graph do you use?</h3>
+      <div class="tree">
+        <div class="node root">Look at your variable. What kind of data is it?</div>
+        <div class="branches">
+          <section class="branch cat" aria-label="Categorical variable">
+            <div class="node"><b>Categorical</b> words or groups</div>
+            <div class="ask">Do the categories have an order?</div>
+            <div class="leaves">
+              <div class="leaf"><span>No →</span><b>Nominal</b><p>1–4 options: <strong>Pie chart</strong></p><p>5 or more: <strong>Bar chart</strong></p></div>
+              <div class="leaf"><span>Yes →</span><b>Ordinal</b><p><strong>Bar chart</strong></p><p>keep the order</p></div>
+            </div>
+            <p class="also"><b>Note:</b> two ordinal ratings together? A <strong>scatterplot</strong> can show whether they move together, like cleanliness and satisfaction.</p>
+          </section>
+          <section class="branch num" aria-label="Numerical variable">
+            <div class="node"><b>Numerical</b> numbers you calculate with</div>
+            <div class="ask">Does 0 mean “none at all”?</div>
+            <div class="leaves">
+              <div class="leaf"><span>No →</span><b>Interval</b><p>temperature in °C</p></div>
+              <div class="leaf"><span>Yes →</span><b>Ratio</b><p>age, income</p></div>
+            </div>
+            <div class="ask">Interval or ratio: what do you want to show?</div>
+            <ul class="goals">
+              <li>Spread of one variable <strong>Histogram</strong></li>
+              <li>Spread compared between groups <strong>Boxplot</strong></li>
+              <li>Change over time <strong>Line graph</strong></li>
+              <li>Relation between two numerical variables <strong>Scatterplot</strong></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="screen" data-name="Your results">
+      <div class="cols"><div class="col">
+<h3>Exit ticket score</h3>
+<div class="score" id="exitScore" aria-live="polite"></div>
+<h4>Your results</h4>
+<p>Copy or download your results and keep them with your notes.</p>
+<div class="actions"><button class="btn primary" type="button" id="copyRes">Copy my results</button><button class="btn" type="button" id="dlRes">Download as text file</button></div>
+<div class="note"><p><b>Homework for workshop 5:</b> Grasple Research WS#5A &amp; WS#5B, Centrality and Dispersion. 2 orange allowed, the rest green.</p></div>
+      </div><div class="col">
+<textarea id="resText" readonly aria-label="Your results" rows="16"></textarea>
+      </div></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="bar">
+  <button class="btn" type="button" id="prev">← Back</button>
+  <div class="dots" id="dots" role="group" aria-label="Screens in this step"></div>
+  <button class="btn primary" type="button" id="next">Next →</button>
+</div>
+<p class="small" id="status" role="status" style="position:absolute;left:-999rem"></p>
+<div class="tip" id="tip" hidden></div>
+<dialog id="confirm" aria-labelledby="confirmQ">
+  <form method="dialog"><p id="confirmQ" style="margin:0"><b>Clear all your answers on this device?</b></p>
+  <div class="actions"><button class="btn" value="no" autofocus>Keep them</button><button class="btn primary" value="yes">Clear</button></div></form>
+</dialog>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- saved state ---------- */
+const KEY = "dar-ws4-graphlab-v2";
+let S = { step: 0, sc: {}, q: {}, text: {}, game: null };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* storage blocked: work without saving */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ---------- data ---------- */
+const OCC = [80,88,67,78,68,88,52,66,55,67,87,48,62,72,92,84,63,74,73,61,59,42,73,62,90,84,79,80,55,79,20,47,63,74,52,74,48,42,84];
+const SATF = [5,4,4,3,3,4,3,3,2,4,3,4,3,4,3,2,4,3,4,3,4,3,4,3,5,5,5,4,2,4,1,3,2,4,4,4,3,3,5];
+const COMP = [7,11,15,26,24,36,25,21,41,25,28,21,16,18,12,14,10,25,21,31,15,22,10,31,8,15,5,16,39,24,39,21,33,24,18,16,31,25,9];
+const TABLES = {
+  guests: [["Guest","Date","Guest_type","Satisfaction","Cleanliness","Complaints"],[1,"Jan-01","Couple",5,5,0],[2,"Jan-02","Family",4,4,1],[3,"Jan-03","Business",3,3,2],[4,"Jan-04","Couple",5,5,0],[5,"Jan-05","Family",3,2,3],[6,"Jan-06","Business",4,4,1],[7,"Jan-07","Solo",2,2,4],[8,"Jan-08","Couple",5,5,0],[9,"Jan-09","Business",4,4,1],[10,"Jan-10","Family",3,3,2]],
+  perf: [["Performance","Frequency"],["Very good",34],["Good",75],["Can be improved",20],["Inadequate",5]],
+  full: [["Period","Occupancy %","Satisfaction score","Complaints","Target %"], ...OCC.map((o, i) => [i + 1, o, SATF[i], COMP[i], 75])]
+};
+
+/* ---------- questions ----------  a = index (or list of indexes) of correct option; n = accepted numbers */
+const LEVELS = ["Nominal","Ordinal","Interval","Ratio"];
+const Q = {
+  levels: [
+    { t: "Example 1 gives data at which level?", o: LEVELS, a: 3, w: "A real number with equal steps and a true zero. You may calculate a mean." },
+    { t: "Example 2 gives data at which level?", o: LEVELS, a: 1, w: "The groups have an order (younger to older), but you no longer know the exact age." },
+    { t: "Universal: who cannot answer Example 2?", o: ["Someone aged 18","Someone aged 40","Someone aged 81","Everyone can answer"], a: 0, w: "The options jump from “< 18” to “19–40”. Age 18 has no box." },
+    { t: "Are the options in Example 2 mutually exclusive?", o: ["Yes, they do not overlap","No, they overlap"], a: 0, w: "Nobody fits in two boxes. Mutually exclusive is not the same as universal." },
+    { t: "What does Example 3 add?", o: ["A way out for people who prefer not to say","A box for 18-year-olds","Exact ages"], a: 0, w: "It helps people who do not want to share. The gap at 18 is still there." },
+    { t: "Which set of options repairs the question?", o: ["≤ 18 · 18–40 · 40–60 · > 60","< 18 · 18–40 · 41–60 · 61–80 · > 80 · Prefer not to say","< 18 · 19–40 · 41–60 · > 60"], a: 1, w: "Every age fits in exactly one box, and there is a way out." },
+    { t: "The manager wants the exact average age of guests. Which question do you use?", o: ["Example 1","Example 2","Example 3"], a: 0, w: "Higher measurement level, more precise statements." }
+  ],
+  levels3: [
+    { t: "Example 3 gives data at which level?", o: LEVELS, a: 0, w: "With “Do not want to tell” in the list, the options no longer have one order. You can only count them." }
+  ],
+  hist: [
+    { t: "With bins of 10 years, which group has the most guests?", o: ["30–39","40–49","50–59","90–99"], a: 2, w: "5 guests are 50–59 years old." },
+    { t: "What does the empty space between 80 and 89 mean?", o: ["A mistake in the graph","No guest in this sample is 80–89","The data is nominal"], a: 1, w: "The age axis is continuous, so an empty bin stays visible." },
+    { t: "Why do the bars of a histogram touch?", o: ["To save space","The horizontal axis is one continuous number scale","Because the categories have no order"], a: 1, w: "Bar chart: separate categories. Histogram: connected number ranges." }
+  ],
+  line: [
+    { t: "In which month were sales lowest?", o: ["October","December","March","April"], a: 2, w: "About 11 thousand in March 2020." },
+    { t: "Where is the biggest drop?", o: ["November → December","February → March","January → February"], a: 1, w: "About 33 thousand down, slightly more than November → December." },
+    { t: "What happens from March to June?", o: ["Sales rise each month","Sales stay stable","Sales fall"], a: 0, w: "A steady upward trend in the last three steps." }
+  ],
+  box: [
+    { t: "Which outlet has the more predictable income?", o: ["Outlet A","Outlet B"], a: 0, w: "A has the shorter box and shorter whiskers: less spread." },
+    { t: "The medians of A and B are …", o: ["very different","close to each other","impossible to read"], a: 1, w: "Both are around €250–255. The difference is in the spread." },
+    { t: "What is inside the box?", o: ["All of the data","The middle 50% of the data","Only the average"], a: 1, w: "From the first to the third quartile (the interquartile range)." }
+  ],
+  scatter: [
+    { t: "What pattern do you see?", o: ["Positive relationship","Negative relationship","No relationship"], a: 0, w: "The dots rise from bottom left to top right." },
+    { t: "Which conclusion is safe?", o: ["Absence causes complaints","Periods with more absence also have more complaints","Complaints have nothing to do with absence"], a: 1, w: "A scatterplot shows that two things move together. It does not prove the cause." },
+    { t: "Ice cream sales and shark attacks rise in the same months. Why?", o: ["Ice cream attracts sharks","Warm weather increases both","Sharks sell ice cream"], a: 1, w: "A third variable drives both. Correlation is not causation." }
+  ],
+  gpie: [
+    { t: "How many variables does graph 1 use?", o: ["1","2","3 or more"], a: 0, w: "Guest type." },
+    { t: "What type is guest type?", o: LEVELS, a: 0, w: "4 categories without an order: pie chart." },
+    { t: "What percentage are solo travellers?", n: [10], u: "%", w: "1 of 10 guests." }
+  ],
+  gbar: [
+    { t: "How many variables does graph 2 use?", o: ["1","2","3 or more"], a: 0, w: "Satisfaction." },
+    { t: "What type is satisfaction (1–5)?", o: LEVELS, a: 1, w: "Ordered ratings: bar chart." },
+    { t: "How many guests gave 3, 4 or 5?", n: [9], u: "guests", w: "3 + 3 + 3 = 9." }
+  ],
+  gscat: [
+    { t: "How many variables does graph 3 use?", o: ["1","2","3 or more"], a: 1, w: "Cleanliness and satisfaction." },
+    { t: "What type are cleanliness and satisfaction (1–5)?", o: LEVELS, a: 1, w: "Both are ordered ratings." },
+    { t: "What pattern do you see?", o: ["Positive relationship","Negative relationship","No relationship"], a: 0, w: "As cleanliness goes up, satisfaction goes up." },
+    { t: "Which conclusion is safe?", o: ["Cleanliness causes all satisfaction","Guests who rate cleanliness higher tend to be more satisfied","Cleanliness does not matter"], a: 1, w: "A scatterplot shows a relationship, not a cause." }
+  ],
+  interns: [
+    { t: "Your best graph for the interns", o: ["Pie chart","Histogram","Line graph","Scatterplot"], a: 0, w: "Nominal with 2 options. A bar chart also works; a pie shows the shares directly." },
+    { t: "What percentage of the interns are boys? (one decimal)", n: [58.3, 58], u: "%", w: "70 of 120 = 58.3%." }
+  ],
+  perfq: [
+    { t: "Your best graph for performance", o: ["Bar chart, from Inadequate to Very good","Bar chart, sorted from tallest to smallest","Histogram","Line graph"], a: 0, w: "Ordinal data: use a bar chart and keep the natural order." },
+    { t: "What percentage performs “Good” or “Very good”? (one decimal)", n: [81.3, 81], u: "%", w: "(75 + 34) / 134 = 81.3%." }
+  ],
+  advbox: [
+    { t: "Median occupancy", n: [68], u: "%", w: "Half of the periods are below 68%, half above." },
+    { t: "Lowest occupancy", n: [20], u: "%", w: "Period 31." },
+    { t: "Highest occupancy", n: [92], u: "%", w: "Period 15." },
+    { t: "Lower edge of the box (first quartile)", n: [55, 57], u: "%", w: "55 with Excel’s default (exclusive median), 57 with the inclusive method." },
+    { t: "Upper edge of the box (third quartile)", n: [80, 79.5], u: "%", w: "80 with Excel’s default, 79.5 with the inclusive method." }
+  ],
+  advscat: [
+    { t: "Which direction do you see?", o: ["Positive","Negative","No relationship"], a: 1, w: "Higher satisfaction scores go with fewer complaints." },
+    { t: "How many complaints do periods with satisfaction score 5 have?", o: ["5 to 15","20 to 30","More than 30"], a: 0, w: "All five periods with score 5 are between 5 and 15." },
+    { t: "Do all dots follow the pattern exactly?", o: ["Yes, it is a perfect line","No, there is spread: the pattern is a tendency"], a: 1, w: "For example, one period has score 4 and 36 complaints." }
+  ],
+  advline: [
+    { t: "In how many periods is occupancy above the 75% target?", n: [13], u: "periods", w: "13 of 39, so 26 periods are below target." },
+    { t: "Which period has the lowest occupancy?", n: [31], u: "(period number)", w: "Period 31, at 20%." },
+    { t: "Is there a clear upward or downward trend?", o: ["Clearly upward","Clearly downward","No clear trend, it goes up and down"], a: 2, w: "Large swings between periods and no steady direction." }
+  ],
+  exit: [
+    { t: "Nationality of guests with 12 options. Graph?", o: ["Pie chart","Bar chart","Histogram","Line graph"], a: 1, w: "Nominal with many options." },
+    { t: "Waiting time at check-in in minutes, 200 guests. How is it spread?", o: ["Pie chart","Bar chart","Histogram","Line graph"], a: 2, w: "One ratio variable, distribution." },
+    { t: "Room rate per month over two years. Graph?", o: ["Line graph","Pie chart","Boxplot","Scatterplot"], a: 0, w: "A measurement over time." },
+    { t: "Spend per guest and length of stay. Relationship?", o: ["Histogram","Scatterplot","Pie chart","Line graph"], a: 1, w: "Two numerical variables." },
+    { t: "Compare the spread of daily revenue in three restaurants.", o: ["Three pie charts","Boxplots side by side","One line graph of totals"], a: 1, w: "Boxplots show median and spread for each group." },
+    { t: "Satisfaction from “very unsatisfied” to “very satisfied” is …", o: LEVELS, a: 1, w: "Ordered, steps not necessarily equal." },
+    { t: "In a boxplot the line inside the box is the …", o: ["mean","median","mode","maximum"], a: 1, w: "Excel can add a cross for the mean." },
+    { t: "A scatterplot shows a clear negative pattern. You may conclude …", o: ["X causes Y to fall","higher X tends to go with lower Y","nothing at all"], a: 1, w: "Describe the relationship, do not claim a cause." }
+  ]
+};
+const PICK = [
+  { name: "Nationality of the guest", ex: "Dutch, German, UK, Other", a: [0, 0, [0, 1]], w: ["Names without an order.","Categories.","4 options: pie chart. From 5 options (add France) choose a bar chart."] },
+  { name: "Profit per day (in euro)", ex: "e.g. €50, €1,250", a: [3, 1, 2], w: ["€0 means no profit; €100 is twice €50.","Numbers you can calculate with.","Spread of one numerical variable."] },
+  { name: "Satisfaction F&B hotel", ex: "Very unsatisfied, Not that satisfied, Satisfied, Very satisfied", a: [1, 0, 1], w: ["Ordered, steps not equal.","Categories in words.","Bar chart in the natural order."] },
+  { name: "Temperature in the room (°C)", ex: "e.g. 18, 20.5, 22", a: [2, 1, 2], w: ["Equal steps, but 0 °C is not “no temperature”.","Numbers.","Spread of one numerical variable."] },
+  { name: "Number of rented rooms per day", ex: "e.g. 0, 5, 112", a: [3, 1, 2], w: ["0 rooms means none.","Counts.","Spread across days."] }
+];
+PICK.forEach((p, i) => Q["pick" + i] = [
+  { t: "Measurement level", o: LEVELS, a: p.a[0], w: p.w[0] },
+  { t: "Qualitative or quantitative?", o: ["Qualitative","Quantitative"], a: p.a[1], w: p.w[1] },
+  { t: "Which graph can you use?", o: ["Pie chart","Bar chart","Histogram"], a: p.a[2], w: p.w[2] }
+]);
+
+/* ---------- graph lab warm-ups: variables -> type -> graph ---------- */
+const GRAPHS = ["Pie chart","Bar chart","Histogram","Line graph","Boxplot","Scatterplot"];
+const howMany = (a, w) => ({ t: "1 · How many variables?", o: ["1","2","3 or more"], a, w });
+const kind = (t, a, w) => ({ t, o: LEVELS, a, w });
+const which = (a, w) => ({ t: "3 · Which graph?", o: GRAPHS, a, w });
+const WARM = [
+  { before: "Pie and bar", text: "Guests in the F&B outlet choose their favourite wine out of 3 wines.", steps: [
+    [howMany(0, "Wine preference. The 3 wines are its values.")],
+    [kind("2 · What type is it?", 0, "Names without an order.")],
+    [which(0, "One nominal variable with 1–4 options.")] ] },
+  { before: "Pie and bar", text: "Guests choose a colour scheme for the F&B outlet: red, blue, green, yellow or pink.", steps: [
+    [howMany(0, "Colour preference. The 5 colours are its values.")],
+    [kind("2 · What type is it?", 0, "Names without an order.")],
+    [which(1, "One nominal variable with 5 or more options.")] ] },
+  { before: "Histogram", text: "The hotel records the exact age of 20 guests.", steps: [
+    [howMany(0, "Age. The 20 guests are cases, not variables.")],
+    [kind("2 · What type is it?", 3, "Numbers with equal steps and a true zero.")],
+    [which(2, "The spread of one numerical variable.")] ] },
+  { before: "Line graph", text: "Sales (in USD) of the most popular room service item, every month from October to June.", steps: [
+    [howMany(1, "Time and sales.")],
+    [kind("2 · What type is sales?", 3, "Zero means no sales; 20 is twice 10.")],
+    [which(3, "A measurement followed over time.")] ] },
+  { before: "Build a boxplot", text: "You compare the spread of monthly income (€) in F&B outlet A and F&B outlet B.", steps: [
+    [howMany([0, 1], "Outlet (the groups) and income. You can also say: one measure, shown for two groups.")],
+    [kind("2a · What type is outlet?", 0, "A and B are names."), kind("2b · What type is income?", 3, "Zero means no income.")],
+    [which(4, "Compare median and spread between groups.")] ] },
+  { before: "Spot the pattern", text: "Every week the hotel records the % of employees absent and the number of guest complaints.", steps: [
+    [howMany(1, "Absence and complaints.")],
+    [kind("2a · What type is % absent?", 3, "0% means nobody is absent."), kind("2b · What type is complaints?", 3, "0 means no complaints.")],
+    [which(5, "The relationship between two numerical variables.")] ] }
+];
+WARM.forEach((w, i) => Q["warm" + i] = w.steps.flat());
+
+/* ---------- quiz engine ---------- */
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? n.className = v : n.setAttribute(k, v);
+  n.append(...kids); return n;
+}
+const isRight = (q, v) => q.n ? q.n.some(x => Math.abs(x - v) < 0.06) : [].concat(q.a).includes(v);
+function record(id, q, v) {
+  const r = S.q[id] || (S.q[id] = { first: isRight(q, v), tries: 0 });
+  r.tries++; r.last = v; r.ok = r.ok || isRight(q, v); save();
+}
+function buildQuiz(host, key, from = 0, to = Q[key].length) {
+  Q[key].forEach((q, i) => {
+    if (i < from || i >= to) return;
+    const id = key + "." + i, fs = el("fieldset", {}, el("legend", {}, q.t)), fb = el("p", { class: "fb", "aria-live": "polite" });
+    const exam = key === "exit";
+    fs.dataset.why = q.w;
+    const feedback = v => {
+      const ok = isRight(q, v), r = S.q[id];
+      fb.className = "fb " + (ok ? "right" : "wrong");
+      if (ok) fb.textContent = "Correct. " + q.w;
+      else if (exam) fb.textContent = "Not this one. " + q.w;
+      else if (q.n && r.tries >= 3) fb.textContent = "Answer: " + q.n[0] + " " + q.u + ". " + q.w;
+      else fb.textContent = "Not yet. Discuss and try again.";
+    };
+    if (q.n) {
+      const inp = el("input", { type: "text", inputmode: "decimal", "aria-label": q.t, autocomplete: "off" });
+      const btn = el("button", { type: "button", class: "btn" }, "Check");
+      const check = () => {
+        const v = Number(inp.value.replace(",", ".").replace(/[%€\s]/g, ""));
+        if (!inp.value.trim() || Number.isNaN(v)) { fb.className = "fb"; fb.textContent = "Type a number first."; return; }
+        record(id, q, v); feedback(v); changed();
+      };
+      btn.onclick = check;
+      inp.onkeydown = e => { if (e.key === "Enter") check(); };
+      fs.append(el("div", { class: "num" }, inp, el("span", { class: "small" }, q.u), btn));
+      if (S.q[id]) { inp.value = S.q[id].last; feedback(S.q[id].last); }
+    } else {
+      const box = el("div", { class: "opts" });
+      const paint = v => {
+        $$(".opt", box).forEach((b, j) => { b.className = "opt" + (j === v ? (isRight(q, j) ? " right" : " wrong") : ""); b.setAttribute("aria-pressed", j === v);
+          if (exam && !isRight(q, v) && isRight(q, j)) b.classList.add("right"); });
+        feedback(v);
+      };
+      q.o.forEach((o, j) => {
+        const b = el("button", { type: "button", class: "opt", "aria-pressed": "false" }, o);
+        b.onclick = () => { if (exam && S.q[id]) return; record(id, q, j); paint(j); changed(); };
+        box.append(b);
+      });
+      fs.append(box);
+      if (S.q[id]) queueMicrotask(() => paint(S.q[id].last));
+    }
+    fs.append(fb); host.append(fs);
+  });
+}
+
+/* ---------- charts (plain SVG) ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.append(n); return n;
+}
+const label = (g, x, y, str, attrs = {}) => { const t = s("text", { x, y, "text-anchor": "middle", ...attrs }, g); t.textContent = str; return t; };
+function frame(host, H, aria, flat = false) {
+  const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;   /* charts grow with the text */
+  const W = Math.max(260, Math.round((host.clientWidth || 640) / k));
+  host.replaceChildren();
+  if (flat) H = Math.min(H, Math.max(200, Math.round(W * .55)));
+  const g = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": aria }, host);
+  return { g, W, H };
+}
+const scale = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const ticks = (min, max, step) => { const a = []; for (let v = min; v <= max + 1e-9; v += step) a.push(v); return a; };
+const niceStep = max => [1, 2, 5, 10, 20, 25, 50].find(st => max / st <= 6) || 100;
+function yAxis(g, y, vals, x0, x1) {
+  vals.forEach(v => { s("line", { x1: x0, x2: x1, y1: y(v), y2: y(v), class: "grid" }, g); label(g, x0 - 7, y(v) + 4, v, { "text-anchor": "end" }); });
+}
+function wrap(str, chars) {
+  const out = [""];
+  str.split(" ").forEach(w => { const i = out.length - 1; if (!out[i]) out[i] = w; else if ((out[i] + " " + w).length <= chars) out[i] += " " + w; else out.push(w); });
+  return out;
+}
+function bars(host, labels, values, { touch = false, max, cls = "m1", values_on = true, aria = "Bar chart", unit = "" } = {}) {
+  const { g, W, H } = frame(host, 280, aria, true);
+  const top = max || Math.max(...values) * 1.12, st = niceStep(top);
+  const L = 40, R = 6, B = 60, T = 20, y = scale(0, Math.ceil(top / st) * st, H - B, T);
+  yAxis(g, y, ticks(0, Math.ceil(top / st) * st, st), L, W - R);
+  const band = (W - L - R) / values.length, gap = touch ? 2 : Math.max(6, band * .35), bw = Math.min(touch ? band - gap : 64, band - gap);
+  values.forEach((v, i) => {
+    const cx = L + band * (i + .5), x = cx - bw / 2, y0 = H - B, y1 = y(v), r = Math.min(4, y0 - y1, bw / 2);
+    if (v > 0) s("path", { d: `M${x} ${y0}V${y1 + r}Q${x} ${y1} ${x + r} ${y1}H${x + bw - r}Q${x + bw} ${y1} ${x + bw} ${y1 + r}V${y0}Z`, class: cls }, g);
+    if (values_on && band > 20) label(g, cx, y1 - 5, v, { class: "v" });
+    s("rect", { x: L + band * i, y: T, width: band, height: H - B - T, class: "hit", tabindex: 0, "data-tip": `${labels[i]}: ${v}${unit}`, "aria-label": `${labels[i]}: ${v}${unit}` }, g);
+    const every = band < 40 && touch ? 2 : 1;
+    if (i % every === 0) wrap(labels[i], Math.max(6, Math.floor(band * every / 8))).slice(0, 3).forEach((ln, k) => label(g, cx, H - B + 18 + k * 16, ln));
+  });
+  s("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, class: "axis" }, g);
+}
+function pie(host, labels, values, { colored = true } = {}) {
+  const { g, W, H } = frame(host, 280, "Pie chart: " + labels.join(", "));
+  const total = values.reduce((a, b) => a + b, 0), cx = W / 2, cy = H / 2, r = Math.min(88, W / 2 - 82);
+  let a = -Math.PI / 2;
+  values.forEach((v, i) => {
+    const b = a + v / total * Math.PI * 2, m = (a + b) / 2, big = b - a > Math.PI ? 1 : 0;
+    const p = t => `${cx + r * Math.cos(t)} ${cy + r * Math.sin(t)}`;
+    const cls = colored && values.length <= 3 ? "m" + (i + 1) : "m1";
+    const txt = `${labels[i]}: ${v} of ${total} (${(v / total * 100).toFixed(1)}%)`;
+    s("path", { d: `M${cx} ${cy}L${p(a)}A${r} ${r} 0 ${big} 1 ${p(b)}Z`, class: cls, stroke: "var(--paper)", "stroke-width": 2, tabindex: 0, "data-tip": txt, "aria-label": txt }, g);
+    const c = Math.cos(m), anchor = c > .25 ? "start" : c < -.25 ? "end" : "middle";
+    const tx = cx + (r + 12) * c, ty = cy + (r + 18) * Math.sin(m);
+    label(g, tx, ty, labels[i], { "text-anchor": anchor });
+    label(g, tx, ty + 17, Math.round(v / total * 100) + "%", { "text-anchor": anchor, class: "v" });
+    a = b;
+  });
+}
+function lines(host, xl, series, { max = 100, step = 20, every = 1, aria = "Line graph", xTitle = "" } = {}) {
+  const { g, W, H } = frame(host, 290, aria, true);
+  const L = 40, R = 12, B = 50, T = 14, y = scale(0, max, H - B, T), x = scale(0, xl.length - 1, L + 12, W - R - 6);
+  yAxis(g, y, ticks(0, max, step), L, W - R);
+  const skip = Math.max(every, Math.ceil(xl.length / ((W - L) / 40)));
+  xl.forEach((t, i) => { if (i % skip === 0) label(g, x(i), H - B + 18, t); });
+  if (xTitle) label(g, (L + W) / 2, H - 8, xTitle);
+  const cross = s("line", { y1: T, y2: H - B, class: "axis", "stroke-dasharray": "3 3", visibility: "hidden" }, g);
+  series.forEach(se => {
+    s("polyline", { points: se.v.map((v, i) => `${x(i)},${y(v)}`).join(" "), fill: "none", stroke: `var(--${se.c})`, "stroke-width": 2.5, "stroke-linejoin": "round", ...(se.dash ? { "stroke-dasharray": "7 5" } : {}) }, g);
+    if (se.dots) se.v.forEach((v, i) => s("circle", { cx: x(i), cy: y(v), r: 4.5, fill: `var(--${se.c})`, stroke: "var(--paper)", "stroke-width": 2 }, g));
+  });
+  const half = (x(1) - x(0)) / 2;
+  xl.forEach((t, i) => {
+    const txt = `${xTitle ? xTitle + " " : ""}${t}\n` + series.map(se => `${se.name}: ${se.v[i]}`).join("\n");
+    const h = s("rect", { x: x(i) - half, y: T, width: half * 2, height: H - B - T, class: "hit", tabindex: 0, "data-tip": txt, "aria-label": txt }, g);
+    h.onpointerenter = h.onfocus = () => { cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible"); };
+    h.onpointerleave = h.onblur = () => cross.setAttribute("visibility", "hidden");
+  });
+  if (series.length > 1) {
+    const lg = el("div", { class: "legend" });
+    series.forEach(se => { const i = el("i"); i.style.cssText = `background:var(--${se.c});height:.22rem;width:1.3rem;vertical-align:middle`; lg.append(el("span", {}, i, se.name + (se.dash ? " (dashed)" : ""))); });
+    host.append(lg);
+  }
+}
+function scatter(host, pts, { x0 = 0, x1 = 100, xs = 20, y0 = 0, y1 = 100, ys = 20, xTitle = "", yTitle = "", numbers = true, aria = "Scatterplot", noun = "periods" } = {}) {
+  const { g, W, H } = frame(host, 300, aria, true);
+  const L = numbers ? 44 : 12, R = 10, B = 50, T = yTitle ? 28 : 10, x = scale(x0, x1, L, W - R), y = scale(y0, y1, H - B, T);
+  if (numbers) { yAxis(g, y, ticks(y0, y1, ys), L, W - R); ticks(x0, x1, xs).forEach(v => label(g, x(v), H - B + 18, v)); }
+  else s("line", { x1: L, x2: L, y1: T, y2: H - B, class: "axis" }, g);
+  s("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, class: "axis" }, g);
+  if (xTitle) label(g, (L + W) / 2, H - 8, xTitle);
+  if (yTitle) label(g, 0, 12, "↑ " + yTitle, { "text-anchor": "start" });
+  const counts = new Map();
+  pts.forEach(p => counts.set(p.join("|"), (counts.get(p.join("|")) || 0) + 1));
+  [...counts].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {      /* big dots first, small ones stay on top */
+    const [px, py] = k.split("|").map(Number);
+    const tip = numbers ? `${xTitle}: ${px}\n${yTitle}: ${py}${n > 1 ? `\n${n} ${noun}` : ""}` : null;
+    s("circle", { cx: x(px), cy: y(py), r: 4 + (n - 1) * 1.1,class: "m1", stroke: "var(--paper)", "stroke-width": 1.5, ...(tip ? { "data-tip": tip, tabindex: 0, "aria-label": tip } : {}) }, g);
+  });
+}
+function quartiles(vals) {                     /* exclusive median, Excel box-and-whisker default */
+  const a = [...vals].sort((p, q) => p - q), n = a.length;
+  const at = f => { const pos = Math.min(Math.max((n + 1) * f - 1, 0), n - 1), lo = Math.floor(pos), hi = Math.ceil(pos); return a[lo] + (a[hi] - a[lo]) * (pos - lo); };
+  const q1 = at(.25), med = at(.5), q3 = at(.75), iqr = q3 - q1;
+  const inside = a.filter(v => v >= q1 - 1.5 * iqr && v <= q3 + 1.5 * iqr);
+  return { q1, med, q3, iqr, min: a[0], max: a[n - 1], lo: inside[0], hi: inside[inside.length - 1], out: a.filter(v => !inside.includes(v)), mean: a.reduce((p, q) => p + q, 0) / n };
+}
+function boxShape(g, x, cy, h, b) {
+  const line = (a, c, d, e, w = 2) => s("line", { x1: a, y1: c, x2: d, y2: e, stroke: "var(--c1)", "stroke-width": w }, g);
+  line(x(b.lo), cy, x(b.q1), cy); line(x(b.q3), cy, x(b.hi), cy);
+  line(x(b.lo), cy - h / 3, x(b.lo), cy + h / 3); line(x(b.hi), cy - h / 3, x(b.hi), cy + h / 3);
+  s("rect", { x: x(b.q1), y: cy - h / 2, width: Math.max(1, x(b.q3) - x(b.q1)), height: h, fill: "var(--c1)", "fill-opacity": .18, stroke: "var(--c1)", "stroke-width": 2, rx: 3 }, g);
+  line(x(b.med), cy - h / 2, x(b.med), cy + h / 2, 4);
+  b.out.forEach(v => s("circle", { cx: x(v), cy, r: 5, fill: "var(--paper)", stroke: "var(--c1)", "stroke-width": 2 }, g));
+}
+function boxRows(host, rows, { min, max, step }) {
+  const H = rows.length * 78 + 34, { g, W } = frame(host, H, "Boxplot");
+  const L = rows.length > 1 ? 84 : 14, x = scale(min, max, L, W - 14);
+  ticks(min, max, step).forEach(v => { s("line", { x1: x(v), x2: x(v), y1: 6, y2: H - 28, class: "grid" }, g); label(g, x(v), H - 10, v); });
+  rows.forEach((r, i) => {
+    const cy = 44 + i * 78;
+    boxShape(g, x, cy, 42, r.b);
+    if (r.name) label(g, 0, cy + 4, r.name, { "text-anchor": "start", class: "v" });
+    s("rect", { x: L, y: cy - 30, width: W - 14 - L, height: 60, class: "hit", tabindex: 0, "data-tip": r.tip, "aria-label": r.tip }, g);
+  });
+}
+
+/* ---------- boxplot builder ---------- */
+const BOX0 = [244, 246, 248, 250, 251, 253, 255, 258, 262];
+let boxVals = [...BOX0], buildX = null;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function buildInit() {
+  const host = $("#ch-build"), { g, W } = frame(host, 190, "Interactive boxplot of nine daily incomes");
+  const x = scale(220, 290, 14, W - 14); buildX = { x, W, g };
+  ticks(220, 290, 10).forEach(v => { s("line", { x1: x(v), x2: x(v), y1: 8, y2: 160, class: "grid" }, g); label(g, x(v), 180, v); });
+  s("g", { id: "boxLayer" }, g);
+  s("line", { x1: 14, x2: W - 14, y1: 130, y2: 130, class: "axis" }, g);
+  boxVals.forEach((v, i) => {
+    const d = s("g", { class: "dot", tabindex: 0, role: "slider", "aria-valuemin": 220, "aria-valuemax": 290, "aria-label": "Day " + (i + 1) + " income in euro" }, g);
+    s("circle", { r: 16, class: "hit" }, d); s("circle", { r: 8, class: "m2", stroke: "var(--paper)", "stroke-width": 2 }, d);
+    const set = n => { boxVals[i] = clamp(Math.round(n), 220, 290); buildDraw(); };
+    d.onpointerdown = e => { d.setPointerCapture(e.pointerId); e.preventDefault(); d.focus(); };
+    d.onpointermove = e => { if (!d.hasPointerCapture(e.pointerId)) return; const r = g.getBoundingClientRect(); set(220 + ((e.clientX - r.left) * (W / r.width) - 14) / (W - 28) * 70); };
+    d.onkeydown = e => { const k = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (k) { e.preventDefault(); set(boxVals[i] + k * (e.shiftKey ? 5 : 1)); } };
+  });
+  buildDraw();
+}
+function buildDraw() {
+  const { x, g } = buildX, b = quartiles(boxVals), layer = $("#boxLayer", g);
+  layer.replaceChildren(); boxShape(layer, x, 55, 54, b);
+  const order = boxVals.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0] || p[1] - q[1]), stack = [];
+  const placed = [];
+  order.forEach(([v, i]) => { let lvl = 0; while (placed.some(p => p.lvl === lvl && Math.abs(x(p.v) - x(v)) < 15)) lvl++; placed.push({ v, lvl }); stack[i] = lvl; });
+  $$(".dot", g).forEach((d, i) => { d.setAttribute("transform", `translate(${x(boxVals[i])},${130 - Math.min(stack[i], 3) * 14})`); d.setAttribute("aria-valuenow", boxVals[i]); });
+  $("#boxStats").replaceChildren(...[["Min", b.min], ["Q1", b.q1], ["Median", b.med], ["Q3", b.q3], ["Max", b.max], ["Box length", b.iqr], ["Mean", b.mean]]
+    .map(([n, v]) => el("div", {}, n, el("strong", {}, String(+v.toFixed(1))))));
+}
+
+/* ---------- scatter game ---------- */
+const GAME = [
+  { t: "Breakfast guests and eggs used", a: 0, k: .9 },
+  { t: "Room price and number of rooms sold", a: 1, k: -.85 },
+  { t: "Room number and guest shoe size", a: 2, k: 0 },
+  { t: "Training hours and service errors", a: 1, k: -.7 },
+  { t: "Terrace temperature and drinks sold", a: 0, k: .65 }
+];
+function gamePoints(n, k) {
+  let seed = 17 + n * 101;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: 28 }, () => {
+    const x = 8 + rnd() * 84, noise = (rnd() + rnd() - 1) * 55;
+    const y = k === 0 ? 8 + rnd() * 84 : 50 + k * (x - 50) + noise * (1 - Math.abs(k));
+    return [Math.round(x), Math.round(clamp(y, 2, 98))];
+  });
+}
+if (!S.game) S.game = { round: 0, picks: [] };
+function gameShow() {
+  const i = S.game.round, r = GAME[i], pick = S.game.picks[i], fb = $("#gameFb");
+  $("#gameTitle").textContent = `Round ${i + 1} of ${GAME.length}: ${r.t}`;
+  scatter($("#ch-game"), gamePoints(i, r.k), { numbers: false, aria: "Scatterplot for " + r.t });
+  const names = ["Positive relationship", "Negative relationship", "No relationship"];
+  $("#gameOpts").replaceChildren(...names.map((n, j) => {
+    const mark = pick === undefined ? "" : j === r.a ? " right" : j === pick ? " wrong" : "";
+    const b = el("button", { type: "button", class: "opt" + mark }, n);
+    b.onclick = () => { if (S.game.picks[i] !== undefined) return; S.game.picks[i] = j; save(); gameShow(); changed(); };
+    return b;
+  }));
+  fb.className = "fb"; fb.textContent = "";
+  if (pick !== undefined) {
+    const score = S.game.picks.filter((p, j) => p === GAME[j].a).length;
+    fb.className = "fb " + (pick === r.a ? "right" : "wrong");
+    fb.textContent = (pick === r.a ? "Correct." : `It is: ${names[r.a].toLowerCase()}.`) + (S.game.picks.length === GAME.length && i === GAME.length - 1 ? ` Score: ${score} of ${GAME.length}.` : "");
+  }
+  $("#gameNext").hidden = pick === undefined;
+  $("#gameNext").textContent = i === GAME.length - 1 ? "Play again" : "Next plot";
+}
+$("#gameNext").onclick = () => { if (S.game.round === GAME.length - 1) S.game = { round: 0, picks: [], played: true }; else S.game.round++; save(); gameShow(); };
+
+/* ---------- try-a-graph (assignment 3) ---------- */
+const TRY = {
+  int: { labels: ["Boys", "Girls"], v: [70, 50], types: {
+    "Pie chart": ["right", "Two parts of one whole: the shares are visible at once."],
+    "Bar chart": ["right", "Works well too: easy to compare the two counts."],
+    "Histogram": ["wrong", "A histogram needs a continuous number scale. “Boys” and “girls” are separate categories."],
+    "Line graph": ["wrong", "The line suggests a change from boys to girls. There is no time here."] } },
+  perf: { labels: ["Inadequate", "Can be improved", "Good", "Very good"], v: [5, 20, 75, 34], types: {
+    "Bar chart (natural order)": ["right", "The order of the categories stays, so the reader sees where the staff cluster."],
+    "Bar chart (sorted by size)": ["wrong", "The natural order is lost. Ordinal categories keep their own order."],
+    "Pie chart": ["wrong", "Possible with 4 slices, but the order from weak to strong disappears."],
+    "Histogram": ["wrong", "These are named categories, not number ranges."],
+    "Line graph": ["wrong", "A line suggests change over time."] } }
+};
+const tried = {};
+function drawTry(k) {
+  const d = TRY[k], type = tried[k], host = $("#ch-" + k), fb = $("#fb-" + k);
+  if (!type) { host.replaceChildren(el("p", { class: "small" }, "Choose a graph type to see it.")); return; }
+  if (type === "Pie chart") pie(host, d.labels, d.v);
+  else if (type === "Line graph") lines(host, d.labels, [{ name: "Number", v: d.v, c: "c1", dots: true }], { max: 80, step: 20 });
+  else if (type.includes("sorted")) { const z = d.labels.map((l, i) => [l, d.v[i]]).sort((a, b) => b[1] - a[1]); bars(host, z.map(p => p[0]), z.map(p => p[1])); }
+  else bars(host, d.labels, d.v, { touch: type === "Histogram" });
+  fb.className = "fb " + d.types[type][0]; fb.textContent = (d.types[type][0] === "right" ? "Good choice. " : "Think again. ") + d.types[type][1];
+}
+for (const k in TRY) $("#try-" + k).append(...Object.keys(TRY[k].types).map(t => {
+  const b = el("button", { type: "button", class: "opt", "aria-pressed": "false" }, t);
+  b.onclick = () => { tried[k] = t; $$("#try-" + k + " .opt").forEach(o => { o.setAttribute("aria-pressed", o === b); o.style.borderColor = o === b ? "var(--ink)" : ""; }); drawTry(k); };
+  return b;
+}));
+
+/* ---------- chart registry ---------- */
+const CATS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"], CATV = [14, 11, 9, 8, 7, 6, 5, 5, 4];
+const AGES = [23,27,31,34,36,39,41,43,46,48,51,52,55,57,58,61,64,68,74,93], BINS = [5, 10, 20, 40];
+const MONTHS = ["Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun"], SALES = [35,62,32,34,44,11,24,53,77];
+const CHARTS = {
+  "ch-pie": h => { const n = +$("#nCat").value; pie(h, CATS.slice(0, n), CATV.slice(0, n)); },
+  "ch-bar": h => { const n = +$("#nCat").value; bars(h, CATS.slice(0, n), CATV.slice(0, n), { max: 16 }); },
+  "ch-hist": h => { const w = BINS[+$("#bin").value], lo = 20, hi = lo + Math.ceil(80 / w) * w;
+    const edges = ticks(lo, hi - w, w);
+    bars(h, edges.map(e => w >= 20 ? `${e}–${e + w - 1}` : String(e)), edges.map(e => AGES.filter(a => a >= e && a < e + w).length), { touch: true, aria: "Histogram of guest ages", unit: " guests" });
+    if (w < 20) h.append(el("p", { class: "small" }, `Each label is the start of a group: “50” means ${50}–${50 + w - 1} years.`)); },
+  "ch-line": h => lines(h, MONTHS, [{ name: "Sales (thousand USD)", v: SALES, c: "c1", dots: true }], { max: 90, step: 10, aria: "Line graph of monthly sales, October 2019 to June 2020" }),
+  "ch-build": () => buildInit(),
+  "ch-two": h => boxRows(h, [
+    { name: "Outlet A", b: { lo: 242, q1: 246, med: 251, q3: 256, hi: 262, out: [] }, tip: "Outlet A (approx.)\nmin 242 · Q1 246 · median 251 · Q3 256 · max 262" },
+    { name: "Outlet B", b: { lo: 228, q1: 233, med: 254, q3: 266, hi: 278, out: [] }, tip: "Outlet B (approx.)\nmin 228 · Q1 233 · median 254 · Q3 266 · max 278" }], { min: 220, max: 290, step: 10 }),
+  "ch-game": () => gameShow(),
+  "ch-abs": h => scatter(h, [[20,30],[32,38],[48,40],[49,55],[54,50],[60,65],[74,80],[80,70],[80,83],[90,88]], { xTitle: "% of employees absent", yTitle: "Number of guest complaints", x1: 100, xs: 20 }),
+  "ch-gpie": h => pie(h, ["Couple", "Family", "Business", "Solo"], [3, 3, 3, 1]),
+  "ch-gbar": h => bars(h, ["1", "2", "3", "4", "5"], [0, 1, 3, 3, 3], { aria: "Bar chart of satisfaction ratings", unit: " guests" }),
+  "ch-gscat": h => scatter(h, [[5,5],[4,4],[3,3],[5,5],[2,3],[4,4],[2,2],[5,5],[4,4],[3,3]], { x1: 6, xs: 1, y1: 6, ys: 1, xTitle: "Cleanliness", yTitle: "Satisfaction", noun: "guests" }),
+  "ch-int": () => drawTry("int"),
+  "ch-perf": () => drawTry("perf"),
+  "ch-mbox": h => boxRows(h, [{ b: quartiles(OCC), tip: "min 20 · Q1 55 · median 68 · Q3 80 · max 92\nmean 67.5" }], { min: 0, max: 100, step: 10 }),
+  "ch-mscat": h => scatter(h, SATF.map((v, i) => [v, COMP[i]]), { x0: 0, x1: 6, xs: 1, y1: 45, ys: 5, xTitle: "Satisfaction score", yTitle: "Number of complaints" }),
+  "ch-mline": h => lines(h, OCC.map((_, i) => i + 1), [{ name: "Occupancy %", v: OCC, c: "c1" }, { name: "Target %", v: OCC.map(() => 75), c: "c2", dash: true }], { xTitle: "Period" })
+};
+const visible = n => n.offsetParent !== null;
+function drawAll() { for (const [id, fn] of Object.entries(CHARTS)) { const h = document.getElementById(id); if (h && visible(h)) fn(h); } }
+$("#nCat").oninput = e => { $("#nCatOut").textContent = e.target.value; CHARTS["ch-pie"]($("#ch-pie")); CHARTS["ch-bar"]($("#ch-bar")); };
+$("#bin").oninput = e => { $("#binOut").textContent = BINS[+e.target.value]; CHARTS["ch-hist"]($("#ch-hist")); };
+$("#boxReset").onclick = () => { boxVals = [...BOX0]; buildInit(); };
+let lastSize = innerWidth + "x" + innerHeight, rz;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { const z = innerWidth + "x" + innerHeight; if (z !== lastSize) { lastSize = z; fit(); } }, 150); });
+
+/* ---------- text size: as large as fits on the current screen ---------- */
+const WIDE = matchMedia("(min-width:60rem) and (min-height:30rem)");
+const MIN_PX = 15;
+/* Temporarily show everything that can appear after clicking, so the size does not jump while answering. */
+function roomNeeded(screen) {
+  const undo = [];
+  const set = (node, prop, value) => { const old = node[prop]; node[prop] = value; undo.push(() => node[prop] = old); };
+  $$("fieldset", screen).forEach(f => set($(".fb", f), "textContent", "Correct. " + f.dataset.why));
+  for (const k in TRY) {
+    if (!screen.contains($("#ch-" + k))) continue;
+    const was = tried[k];
+    if (!was) { tried[k] = Object.keys(TRY[k].types)[0]; undo.push(() => { delete tried[k]; }); }
+    const fb = $("#fb-" + k), old = fb.textContent, cls = fb.className;
+    undo.push(() => { fb.textContent = old; fb.className = cls; });
+  }
+  $$(".note[hidden]", screen).forEach(n => set(n, "hidden", false));
+  const states = [() => {}];
+  $$("[data-reveal]", screen).forEach(b => {
+    const target = document.getElementById(b.dataset.reveal), swap = b.dataset.swap && document.getElementById(b.dataset.swap);
+    const closed = target.hidden;
+    const show = open => { target.hidden = !open; if (swap) swap.hidden = open; };
+    states.length = 0; states.push(() => show(false), () => show(true));
+    undo.push(() => show(!closed));
+  });
+  return { states, restore: () => undo.reverse().forEach(f => f()) };
+}
+function fit() {
+  const root = document.documentElement;
+  if (!WIDE.matches) { root.style.fontSize = ""; drawAll(); return; }
+  const main = $("#main"), screen = screensOf(S.step)[S.sc[S.step]];
+  if (!screen) return;
+  const room = roomNeeded(screen);
+  const fits = px => {
+    root.style.fontSize = px + "px";
+    return room.states.every(apply => { apply(); drawAll(); return main.scrollHeight <= main.clientHeight + 1 && main.scrollWidth <= main.clientWidth + 1; });
+  };
+  let lo = MIN_PX, hi = Math.max(MIN_PX, Math.min(40, innerWidth / 42, innerHeight / 19));
+  if (fits(hi)) lo = hi;
+  else for (let n = 0; n < 7; n++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+  room.restore();
+  root.style.fontSize = (Math.floor(lo * 4) / 4) * (S.zoom || 1) + "px";
+  drawAll();
+}
+const zoom = d => { S.zoom = clamp(Math.round(((S.zoom || 1) + d) * 10) / 10, .8, 1.6); save(); fit(); };
+$("#smaller").onclick = () => zoom(-.1);
+$("#bigger").onclick = () => zoom(.1);
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(target, cx, cy) {
+  tip.textContent = target.getAttribute("data-tip"); tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = clamp(cx + 12, 6, innerWidth - r.width - 6) + "px";
+  tip.style.top = clamp(cy - r.height - 10, 6, innerHeight - r.height - 6) + "px";
+}
+document.addEventListener("pointermove", e => { const t = e.target.closest?.("[data-tip]"); if (t) showTip(t, e.clientX, e.clientY); else tip.hidden = true; });
+document.addEventListener("focusin", e => { const t = e.target.closest?.("[data-tip]"); if (t) { const r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top + 30); } });
+document.addEventListener("focusout", () => tip.hidden = true);
+addEventListener("scroll", () => tip.hidden = true, { passive: true });
+
+/* ---------- tables, copy, download ---------- */
+function table(host, rows) {
+  const t = el("table"), num = rows[1].map(v => typeof v === "number");
+  t.append(el("thead", {}, el("tr", {}, ...rows[0].map((c, i) => el("th", num[i] ? { class: "n" } : {}, c)))),
+    el("tbody", {}, ...rows.slice(1).map(r => el("tr", {}, ...r.map((c, i) => el("td", num[i] ? { class: "n" } : {}, String(c)))))));
+  host.append(t);
+}
+for (const k in TABLES) table($("#tb-" + k), TABLES[k]);
+const say = msg => { $("#status").textContent = msg; };
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const a = el("textarea"); a.value = text; document.body.append(a); a.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    a.remove(); return ok;
+  }
+}
+$$("[data-copy]").forEach(b => { const orig = b.textContent; b.onclick = async () => {
+  const ok = await copy(TABLES[b.dataset.copy].map(r => r.join("\t")).join("\n"));
+  b.textContent = ok ? "Copied. Paste into cell A1" : "Copy failed: select the table by hand";
+  say(b.textContent); setTimeout(() => b.textContent = orig, 3000);
+}; });
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type })), a = el("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("#dl").onclick = () => download("WS4_class_data.csv", "﻿sep=;\r\n" + TABLES.full.map(r => r.join(";")).join("\r\n"), "text/csv");
+
+/* ---------- reveal buttons ---------- */
+$$("[data-reveal]").forEach(b => { const orig = b.textContent; b.onclick = () => {
+  const t = document.getElementById(b.dataset.reveal); t.hidden = !t.hidden;
+  if (b.dataset.swap) { document.getElementById(b.dataset.swap).hidden = !t.hidden; b.textContent = t.hidden ? orig : "Back to the Excel steps"; }
+  b.setAttribute("aria-expanded", !t.hidden); drawAll();
+}; });
+function updateReveal() {
+  $$("[data-reveal]").forEach(b => {
+    const ok = b.dataset.needs.split(",").every(k => Q[k].some((_, i) => S.q[k + "." + i]));
+    b.disabled = !ok; b.title = ok ? "" : "Answer at least one question first";
+    const hint = $(`[data-hint="${b.dataset.reveal}"]`); if (hint) hint.hidden = ok;
+  });
+}
+
+/* ---------- conclusions ---------- */
+const CONCL = [
+  { k: "box", t: "1 · Boxplot: occupancy %", start: "Half of the periods had an occupancy of at least … The middle 50% lies between … We should check …",
+    checks: [["Mentions at least two numbers", /\d+\D+\d+/], ["Names the median, quartiles or middle 50%", /median|quartile|middle|50\s?%|half/i], ["Says something about the spread", /spread|range|between|from|vari|min|max|low|high/i]],
+    model: "Typical occupancy is 68% (median). The middle 50% of periods lies between 55% and 80%, and the full range runs from 20% to 92%. Occupancy varies a lot, so we should find out what happened in the weakest periods." },
+  { k: "scat", t: "2 · Scatterplot: satisfaction and complaints", start: "Periods with a higher satisfaction score tend to … This does not prove …",
+    checks: [["Gives the direction of the relationship", /negative|fewer|less|lower|decreas|more/i], ["Names both variables", /satisf[\s\S]*complain|complain[\s\S]*satisf/i], ["Is careful about cause", /tend|go(es)? (together|with)|associat|relat|correlat|not (prove|mean|necessarily)/i]],
+    model: "There is a negative relationship: periods with higher satisfaction scores tend to have fewer complaints (score 5: 5 to 15 complaints). There is spread, and the graph does not prove that one causes the other. We should look at what the complaints are about." },
+  { k: "line", t: "3 · Line graph: occupancy over time", start: "Occupancy moves between … The target of 75% was reached in … periods …",
+    checks: [["Mentions the target", /target|75/i], ["Describes the trend", /trend|fluctuat|up and down|vari|stable|increas|decreas/i], ["Points at a specific period or number", /\d/]],
+    model: "Occupancy swings strongly, with no clear upward or downward trend. The 75% target was passed in only 13 of 39 periods, and period 31 was far lowest at 20%. We should check what happened in period 31 and why most periods miss the target." }
+];
+CONCL.forEach(c => {
+  const ta = el("textarea", { id: "tx-" + c.k, placeholder: c.start }), list = el("ul", { class: "checks" }, ...c.checks.map(x => el("li", {}, x[0])));
+  const btn = el("button", { type: "button", class: "btn" }, "Show an example answer"), model = el("div", { class: "note", hidden: "" }, el("p", {}, c.model));
+  ta.value = S.text[c.k] || "";
+  const upd = () => { $$("li", list).forEach((li, i) => li.classList.toggle("ok", c.checks[i][1].test(ta.value))); btn.disabled = ta.value.trim().length < 40; };
+  ta.oninput = () => { S.text[c.k] = ta.value; save(); upd(); changed(); };
+  btn.onclick = () => { model.hidden = !model.hidden; };
+  $("#concl").append(el("div", { class: "screen", "data-name": c.t.slice(4).split(":")[0] }, el("div", { class: "cols" },
+    el("div", { class: "col" }, el("h3", {}, el("label", { for: "tx-" + c.k }, c.t)),
+      el("p", {}, "2 or 3 sentences for the manager: what do you see, which numbers show it, what should be checked next?"), ta),
+    el("div", { class: "col" }, list, el("div", { class: "actions" }, btn), el("p", { class: "small" }, "Opens after about one sentence. The ticks are hints only."), model))));
+  upd();
+});
+
+/* ---------- navigation and screens ---------- */
+const stations = $$(".station"), navList = $("#nav");
+const screensOf = i => $$(".screen", stations[i]);
+stations.forEach((st, i) => {
+  const b = el("button", { type: "button" }, st.dataset.title); b.onclick = () => go(i);
+  if (st.dataset.obj) b.dataset.obj = st.dataset.obj; navList.append(el("li", {}, b));
+});
+function go(i, j) {
+  S.step = clamp(i, 0, stations.length - 1);
+  const list = screensOf(S.step), n = list.length;
+  const k = clamp(j ?? S.sc[S.step] ?? 0, 0, n - 1);
+  S.sc[S.step] = k; save();
+  stations.forEach((st, x) => st.hidden = x !== S.step);
+  const obj = stations[S.step].dataset.obj;
+  if (obj) document.body.dataset.obj = obj; else delete document.body.dataset.obj;
+  list.forEach((sc, x) => sc.hidden = x !== k);
+  $$("button", navList).forEach((b, x) => { x === S.step ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"); });
+  const cur = $$("button", navList)[S.step]; navList.scrollTo({ left: cur.offsetLeft - navList.clientWidth / 2 + cur.offsetWidth / 2 });
+  const dots = $("#dots"), hadFocus = dots.contains(document.activeElement);
+  dots.replaceChildren(...(n > 1 ? list.map((sc, x) => {
+    const b = el("button", { type: "button", title: sc.dataset.name, "aria-label": `Screen ${x + 1}: ${sc.dataset.name}`, "aria-current": String(x === k) }, String(x + 1));
+    b.onclick = () => go(S.step, x); return b;
+  }) : []), ...(n > 1 ? [el("span", {}, list[k].dataset.name)] : []));
+  if (hadFocus) $$("button", dots)[k]?.focus();
+  const first = S.step === 0 && k === 0, last = S.step === stations.length - 1 && k === n - 1;
+  $("#prev").disabled = first; $("#next").disabled = last;
+  $("#next").textContent = S.step === 0 ? "Start →" : k === n - 1 && !last ? "Next step →" : "Next →";
+  tip.hidden = true; scrollTo(0, 0);
+  fit(); $("#main").scrollTo(0, 0);
+}
+function move(d) {
+  const k = S.sc[S.step] + d;
+  if (k < 0) { if (S.step > 0) go(S.step - 1, screensOf(S.step - 1).length - 1); }
+  else if (k >= screensOf(S.step).length) { if (S.step < stations.length - 1) go(S.step + 1, 0); }
+  else go(S.step, k);
+}
+$("#prev").onclick = () => move(-1);
+$("#next").onclick = () => move(1);
+/* arrow keys and presentation clickers (Page Up / Page Down) */
+addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || $("#confirm").open) return;
+  if (e.target.closest?.("input, textarea, select, [role=slider], .scroll")) return;
+  const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
+  if (d) { e.preventDefault(); move(d); }
+});
+$("#full").hidden = !document.fullscreenEnabled;
+$("#full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener("fullscreenchange", () => { $("#full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+
+/* progress ticks and results */
+const allDone = keys => keys.every(k => Q[k].every((_, i) => k === "exit" ? S.q[k + "." + i] : S.q[k + "." + i]?.ok));
+const STEPKEYS = [null, ["levels", "levels3"], PICK.map((_, i) => "pick" + i), [...WARM.map((_, i) => "warm" + i), "hist", "line", "box", "scatter"], ["gpie", "gbar", "gscat"], ["interns", "perfq"], ["advbox", "advscat", "advline"], null, ["exit"]];
+function results() {
+  const count = keys => { let first = 0, done = 0, total = 0; keys.forEach(k => Q[k].forEach((_, i) => { total++; const r = S.q[k + "." + i]; if (r) { done++; if (r.first) first++; } })); return `${first} of ${total} right first time (${done} answered)`; };
+  const lines_ = ["DAR Workshop 4 · Graph Lab", ""];
+  STEPKEYS.forEach((k, i) => { if (k) lines_.push(`${stations[i].dataset.title}: ${count(k)}`); });
+  CONCL.forEach(c => lines_.push("", c.t, S.text[c.k]?.trim() || "(not written yet)"));
+  return lines_.join("\n");
+}
+function updateLocks() {
+  $$(".warm").forEach(card => {
+    const i = +card.dataset.warm; let open = true, n = 0;
+    WARM[i].steps.forEach((qs, st) => {
+      $$("fieldset", card.querySelector(`[data-step="${st}"]`)).forEach(f => f.disabled = !open);
+      open = open && qs.every((_, j) => S.q[`warm${i}.${n + j}`]?.ok);
+      n += qs.length;
+    });
+  });
+}
+function changed() {
+  $$("button", navList).forEach((b, i) => {
+    const done = i === 7 ? CONCL.every(c => (S.text[c.k] || "").trim().length >= 40) : STEPKEYS[i] ? allDone(STEPKEYS[i]) : false;
+    b.classList.toggle("done", done);
+  });
+  const ex = Q.exit.map((_, i) => S.q["exit." + i]);
+  $("#exitScore").textContent = ex.every(Boolean) ? `${ex.filter(r => r.first).length} / ${ex.length}` : "";
+  $("#resText").value = results(); updateReveal(); updateLocks();
+}
+$("#copyRes").onclick = async () => say(await copy(results()) ? "Results copied." : "Copy failed: select the text in the box.");
+$("#dlRes").onclick = () => download("WS4_graphlab_results.txt", results(), "text/plain");
+$("#wipe").onclick = () => $("#confirm").showModal();
+$("#confirm").addEventListener("close", () => {
+  if ($("#confirm").returnValue !== "yes") return;
+  try { localStorage.removeItem(KEY); } catch {}
+  location.reload();
+});
+
+/* ---------- start ---------- */
+PICK.forEach((p, i) => {
+  const c = el("div", { class: "card three" }, el("h3", {}, p.name), el("p", { class: "small" }, "Values: " + p.ex + ". Discuss before you click."));
+  $("#picker").append(el("div", { class: "screen", "data-name": p.name }, c)); buildQuiz(c, "pick" + i);
+});
+WARM.forEach((w, i) => {
+  const card = el("div", { class: "card three warm", "data-warm": i }, el("h3", {}, `Warm-up ${i + 1} of ${WARM.length}`), el("p", { class: "scene" }, w.text));
+  let n = 0;
+  w.steps.forEach((qs, st) => {
+    const col = el("div", { class: "col", "data-step": st }); card.append(col);
+    buildQuiz(col, "warm" + i, n, n + qs.length); n += qs.length;
+  });
+  stations[3].querySelector(`.screen[data-name="${w.before}"]`).before(el("div", { class: "screen", "data-name": "Warm-up " + (i + 1) }, card));
+});
+$$("[data-quiz]").forEach(h => buildQuiz(h, h.dataset.quiz, +(h.dataset.from || 0), h.dataset.to ? +h.dataset.to : undefined));
+go(S.step);
+changed();
+document.fonts?.ready.then(fit);
+</script>
+</body>
+</html>
