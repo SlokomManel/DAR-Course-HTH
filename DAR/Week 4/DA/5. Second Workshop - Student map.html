@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+<style>
+.card.timer, .side .card:nth-of-type(2), .side .card:nth-of-type(3), .side .card:nth-of-type(5),
+#bsubmit, #breveal, #bfinal, #breset, #bcheck { display: none !important; }
+</style>
 </head><body>
 <title>Connect the Hotel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -156,10 +160,6 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
-<style>
-.card.timer, .side .card:nth-of-type(2), .side .card:nth-of-type(3), .side .card:nth-of-type(5),
-#bsubmit, #breveal, #bfinal, #breset, #bcheck { display: none !important; }
-</style>
 
 <div class="app">
   <div class="top">
@@ -234,18 +234,16 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
   // zone index in nodes: 3 = online distribution (team 3) sits bottom left
   var ZONE_POS = { 1: 0, 2: 1, 3: 2, 4: 3 };
   var NODES = {
-    pms: { id: "pms", abbr: "PMS", full: "Property Management System", team: 1, x: 300, y: 160,
+    pms: { id: "pms", abbr: "PMS", full: "Property Management System", team: 1, x: 250, y: 190,
       name: "PMS · Property Management System", does: "Manages bookings, room rates, availability and room status.", users: "Front desk and back office", data: "Bookings, rates, room status, guest bill", types: ["s"] },
-    hk: { id: "hk", abbr: "HK", full: "Housekeeping", team: 1, x: 130, y: 258,
-      name: "Housekeeping", does: "Tracks which rooms are dirty, clean or inspected. Often part of the PMS.", users: "Housekeeping", data: "Room status, cleaning tasks", types: ["s"] },
-    posr: { id: "posr", hw: 64, abbr: "POS", full: "Restaurant", team: 2, x: 592, y: 118,
+    hk: { id: "hk", abbr: "HK", full: "Housekeeping", team: 1, x: 130, y: 272,
+      name: "Housekeeping", does: "Keeps the status of the guest rooms. The PMS monitors this status.", users: "Housekeeping", data: "Room status, cleaning tasks", types: ["s"] },
+    posr: { id: "posr", hw: 64, abbr: "POS", full: "Restaurant", team: 2, x: 610, y: 100,
       name: "POS · Restaurant", does: "Food and drink orders at the time and place of the sale. Orders go to the kitchen and can be charged to a room.", users: "Waiters, kitchen", data: "Orders, items, amounts, time", types: ["s"] },
-    posb: { id: "posb", hw: 64, abbr: "POS", full: "Bar or pool", team: 2, x: 745, y: 118,
+    posb: { id: "posb", hw: 64, abbr: "POS", full: "Bar or pool", team: 2, x: 745, y: 190,
       name: "POS · Bar or pool", does: "Drink and snack orders at the bar or pool. Charged to a room or paid directly.", users: "Bar staff", data: "Orders, items, amounts, time", types: ["s"] },
-    poss: { id: "poss", hw: 64, abbr: "POS", full: "Spa or golf shop", team: 2, x: 898, y: 118,
+    poss: { id: "poss", hw: 64, abbr: "POS", full: "Spa or golf shop", team: 2, x: 880, y: 280,
       name: "POS · Spa or golf shop", does: "Sales in the shop, spa or golf course, entered where the purchase happens.", users: "Shop and spa staff", data: "Sales, treatments, amounts", types: ["s"] },
-    bus: { id: "bus", abbr: "", full: "All POS data", team: 2, x: 745, y: 232, hub: true,
-      name: "POS data", does: "Every POS sends the same kind of data. One point is drawn so the map stays readable.", users: "", data: "Orders and sales from all outlets", types: ["s"] },
     ota: { id: "ota", abbr: "OTA", full: "Online Travel Agent", team: 3, x: 110, y: 410, cloud: true,
       name: "OTA · Online Travel Agent", does: "Websites like Booking.com and Expedia where guests book rooms.", users: "Guests, travel agents", data: "Reservations, guest reviews", types: ["s", "u"] },
     gds: { id: "gds", abbr: "GDS", full: "Global Distribution System", team: 3, x: 110, y: 495, cloud: true,
@@ -254,14 +252,10 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
       name: "Hotel website", does: "Guests book directly, without a travel agent in between.", users: "Guests", data: "Bookings, searches, clicks (activity data)", types: ["s", "m"] },
     cm: { id: "cm", abbr: "CM", full: "Channel Manager", team: 3, x: 340, y: 470, cloud: true,
       name: "CM · Channel Manager", does: "Connects the hotel to online channels and keeps availability and rates the same everywhere.", users: "Reservations and revenue team", data: "Reservations, availability, rates", types: ["s"] },
-    crm: { id: "crm", abbr: "CRM", full: "Customer Relationship Mgmt", team: 4, x: 640, y: 430,
+    crm: { id: "crm", abbr: "CRM", full: "Customer Relationship Mgmt", team: 4, x: 640, y: 486,
       name: "CRM · Customer Relationship Management", does: "Stores guest data to understand guests and to sell services that fit them.", users: "Sales, marketing, front desk", data: "Profiles, preferences, spend, history, feedback notes", types: ["s", "u"] },
-    bi: { id: "bi", abbr: "BI", full: "Business Intelligence", team: 4, x: 860, y: 430,
+    bi: { id: "bi", abbr: "BI", full: "Business Intelligence", team: 4, x: 860, y: 486,
       name: "BI · Business Intelligence", does: "Brings data from many systems together in dashboards and reports.", users: "Managers", data: "Dashboards and reports built from other systems", types: ["s"] },
-    acc: { id: "acc", abbr: "ACC", full: "Accounting", team: 4, x: 640, y: 560,
-      name: "Accounting", does: "Handles invoices, payments and the financial data of the hotel.", users: "Finance", data: "Invoices, payments", types: ["s"] },
-    ai: { id: "ai", abbr: "AI", full: "Recommendations (optional)", team: 4, x: 860, y: 560,
-      name: "AI recommendation engine (optional)", does: "Uses the guest profile to suggest personal offers. It only works with data from the other systems.", users: "Marketing, front desk", data: "Recommendations", types: ["s", "u"] }
   };
   var TYPE_LABEL = { s: "Structured", m: "Semi-structured", u: "Unstructured" };
   // team of each link group
@@ -278,9 +272,9 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
     groups: { 1: true, 2: true, 3: true, 4: true }, labels: false, api: false, cloudMode: false,
     draw: false, revealed: false, submitted: {}, myteam: 1, from: null, pending: null, mine: [], check: null, scores: [0, 0, 0, 0], timer: { total: 600, left: 600, running: false, end: 0 } };
   Object.keys(NODES).forEach(function (k) { if (NODES[k].cloud) state.cloud[k] = true; });
-  try { var sm = JSON.parse(localStorage.getItem("hotelmap-student-mine") || "null"); if (sm && sm.length) state.mine = sm; } catch (e) {}
-  try { var ss = JSON.parse(localStorage.getItem("hotelmap-student-sub") || "null"); if (ss) state.submitted = ss; } catch (e) {}
-  try { var sv = JSON.parse(localStorage.getItem("hotelmap-student-scores") || "null"); if (sv && sv.length === 4) state.scores = sv; } catch (e) {}
+  try { var sm = JSON.parse(localStorage.getItem("hotelmap-student2-mine") || "null"); if (sm && sm.length) state.mine = sm; } catch (e) {}
+  try { var ss = JSON.parse(localStorage.getItem("hotelmap-student2-sub") || "null"); if (ss) state.submitted = ss; } catch (e) {}
+  try { var sv = JSON.parse(localStorage.getItem("hotelmap-student2-scores") || "null"); if (sv && sv.length === 4) state.scores = sv; } catch (e) {}
 
   function el(name, attrs, parent) {
     var e = document.createElementNS(NS, name);
@@ -317,7 +311,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
   gZones.querySelectorAll(".ztitle")[2].style.fill = "var(--ink)";
 
   function edge(n, tx, ty) {
-    var hw = n.hub ? 16 : (n.hw || HW), hh = n.hub ? 16 : HH;
+    var hw = n.hub ? 20 : (n.hw || HW), hh = n.hub ? 20 : HH;
     var dx = tx - n.x, dy = ty - n.y;
     var t = Math.min(Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : 1e9, Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : 1e9);
     return { x: n.x + dx * t, y: n.y + dy * t };
@@ -345,7 +339,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
     var t = TEAMS[n.team - 1];
     var g = el("g", { class: "node", "data-id": k, tabindex: "0", role: "button", "aria-label": n.name }, gNodes);
     if (n.hub) {
-      el("circle", { cx: n.x, cy: n.y, r: 16, class: "b", style: "fill:var(" + t.v + ");stroke:var(--panel);stroke-width:2" }, g);
+      el("circle", { cx: n.x, cy: n.y, r: 20, class: "b", style: "fill:var(" + t.v + ");stroke:var(--panel);stroke-width:2" }, g);
       var lb = el("text", { x: n.x, y: n.y + 34, class: "full", "text-anchor": "middle", style: "fill:var(--ink)" }, g); lb.textContent = "All POS data";
     } else {
       var nhw = n.hw || HW; el("rect", { x: n.x - nhw, y: n.y - HH, width: nhw * 2, height: HH * 2, rx: 10, class: "b", style: "fill:var(" + t.v + ")" }, g);
@@ -421,7 +415,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
     var stepNodes = {}, stepLink = null;
     if (step) { stepNodes[step.from] = 1; stepNodes[step.to] = 1; var sl = linkBetween(step.from, step.to); stepLink = sl && sl.id; }
     var tw = TWISTS.filter(function (x) { return x.id === state.twist; })[0];
-    var biLinks = tw && tw.mode === "bi" ? { L11: 1, L13: 1, L14: 1 } : {};
+    var biLinks = tw && tw.mode === "bi" ? { L7: 1, L14: 1 } : {};
     var scenario = !!(step || tw);
     var foundKeys = {}; if (state.revealed) state.mine.forEach(function (s) { var k = linkBetween(s.a, s.b); if (k) foundKeys[k.id] = true; });
     LINKS.forEach(function (l) {
@@ -447,7 +441,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
       if (state.selType === "node" && state.sel === k) cls += " sel";
       if (stepNodes[k] || state.from === k) cls += " act";
       else if (scenario && !(tw && tw.mode === "outage")) {
-        var inBi = tw && tw.mode === "bi" && (k === "bi" || k === "pms" || k === "crm" || k === "bus");
+        var inBi = tw && tw.mode === "bi" && (k === "bi" || k === "pms" || k === "crm");
         if (!inBi) cls += " dim";
       }
       if (state.outage && !n.hub) { cls += state.cloud[k] ? " down" : " up"; }
@@ -538,7 +532,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
       if (n.users) { h("b", {}, "Used by", m); h("span", {}, n.users, m); }
       h("b", {}, "Data", m); h("span", {}, n.data, m);
       h("b", {}, "Type", m); var tp = h("span", {}, "", m); tp.innerHTML = types(n.types);
-      if (!n.hub) { h("b", {}, "Cloud", m); h("span", {}, state.cloud[s] ? "Yes, used through the internet" : "No, runs on local servers (click Mark cloud systems to change)", m); }
+      if (!n.hub) { h("b", {}, "Cloud", m); h("span", {}, state.cloud[s] ? "Yes, used through the internet" : "No, runs on local servers", m); }
       return;
     }
     if (s && state.selType === "link") {
@@ -571,7 +565,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
 
   // ----- student drawing
   var TCOL = ["", "--t1", "--t2", "--t3", "--t4"];
-  function saveMine() { try { localStorage.setItem("hotelmap-student-mine", JSON.stringify(state.mine)); } catch (e) {} }
+  function saveMine() { try { localStorage.setItem("hotelmap-student2-mine", JSON.stringify(state.mine)); } catch (e) {} }
   function drawTap(id) {
     if (state.submitted[state.myteam]) { say("Team " + state.myteam + " has already submitted. Pick another team."); return; }
     state.sel = null; state.selType = null; state.check = null;
@@ -673,7 +667,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
   };
 
   // ----- leader turn: submit, reveal, final
-  function saveSub() { try { localStorage.setItem("hotelmap-student-sub", JSON.stringify(state.submitted)); } catch (e) {} }
+  function saveSub() { try { localStorage.setItem("hotelmap-student2-sub", JSON.stringify(state.submitted)); } catch (e) {} }
   function submitTeam() {
     var team = state.myteam; if (state.submitted[team]) return;
     var mine = state.mine.filter(function (s) { return s.team === team; }), hit = {};
@@ -740,7 +734,7 @@ svg#map { width: 100%; height: 100%; min-height: 0; display: block; }
     });
   });
   function drawScores() { for (var i = 0; i < 4; i++) scoreVals[i].textContent = state.scores[i]; }
-  function saveScores() { try { localStorage.setItem("hotelmap-student-scores", JSON.stringify(state.scores)); } catch (e) {} }
+  function saveScores() { try { localStorage.setItem("hotelmap-student2-scores", JSON.stringify(state.scores)); } catch (e) {} }
   drawScores();
 
   // timer
