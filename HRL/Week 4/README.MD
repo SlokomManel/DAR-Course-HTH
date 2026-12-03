@@ -3,6 +3,10 @@
 
 Interactive workshop for the Year 3 Hospitality Research Lab (HRL), Hotelschool The Hague.
 
+**[Open the interactive slides](https://slokommanel.github.io/HTH_Courses_2627/HRL/Week%204/HRL%20Week%204%20-%20Interactive%20Workshop.html)**
+
+**[Student page for the live session](https://slokommanel.github.io/HTH_Courses_2627/HRL/Week%204/live.html)** (join with the QR code shown in class)
+
 ## Objectives
 
 After this workshop you can:
@@ -67,7 +71,7 @@ The background colour of the slides shows which objective you are working on.
 
 ## Join the live session
 
-1. Scan the QR code on the classroom screen.
+1. Scan the QR code on the classroom screen. It opens the [student page](https://slokommanel.github.io/HTH_Courses_2627/HRL/Week%204/live.html) with your class code; the page does not work without that code.
 2. Pick your team, or wait a moment for your student number.
 3. Tap **Got it**, **Not sure** or **Question**.
 4. On exercise screens, vote, type a short answer or put the steps in order.
